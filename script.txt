@@ -1412,7 +1412,7 @@
     const zone = getReactionZone(); if (!zone) return;
     const layer = document.createElement('div'); layer.className = 'abx-user-reaction-layer'; document.body.appendChild(layer);
     layer.replaceChildren(); layer.style.top = `${zone.top}px`; layer.style.bottom = `${zone.bottom}px`;
-    const image = document.createElement('img'); image.src = 'assets/reactions/kiss.gif'; image.alt = ''; image.className = 'abx-user-reaction-kiss';
+    const image = document.createElement('img'); image.src = new URL('assets/reactions/kiss.gif?v=20261129-abx-kiss-gif', document.baseURI).href; image.alt = ''; image.className = 'abx-user-reaction-kiss';
     layer.appendChild(image);
     layer.classList.remove('is-fading'); void layer.offsetHeight;
     window.setTimeout(() => layer.classList.add('is-fading'), 1600);
@@ -1440,12 +1440,16 @@
     bubble.appendChild(messageText);
     addMessageMeta(bubble, '✓ Sent · demo', true);
     chatMessages.appendChild(bubble);
-    // Standalone reaction emoji use the dedicated GIF/effect system only;
-    // do not also launch the legacy SVG auto-animation on the same send.
+    // Kiss intent (text OR standalone 😘) uses the uploaded GIF only.
+    // Suppress the legacy SVG/cartoon Kiss so it cannot compete with the asset.
     const isStandaloneReactionEmoji = reactionEmojiAnimations.includes(value.trim());
     const detectedAnimation = isStandaloneReactionEmoji ? null : detectAutoAnimation(value);
-    if (detectedAnimation) requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
-    triggerSentEmojiReaction(value);
+    if (detectedAnimation === 'kiss') {
+      triggerSentEmojiReaction('😘');
+    } else if (detectedAnimation) {
+      requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
+    }
+    if (isStandaloneReactionEmoji) triggerSentEmojiReaction(value);
     chatInput.value = '';
     chatInput.focus({ preventScroll: true });
     chatMessages.scrollTop = chatMessages.scrollHeight;
