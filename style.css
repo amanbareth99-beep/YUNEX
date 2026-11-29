@@ -899,3 +899,13 @@ body[data-theme="light"] .explore-result-item{background:#fff!important;border-c
 body[data-theme="light"] .explore-result-item b{color:#17253a!important}
 body[data-theme="light"] .explore-result-item span,
 body[data-theme="light"] .explore-result-item small{color:#64788f!important}
+
+/* ABAROX one-shot Kiss GIF overlay: clipped to the visible chat messages region. */
+.chat-messages{position:relative;z-index:1;}
+.chat-top-fixed{z-index:3;}
+.chat-compose{position:relative;z-index:3;}
+.abx-kiss-gif-layer{position:fixed;z-index:2;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:0;transition:opacity .35s ease;}
+.abx-kiss-gif-layer.is-visible{opacity:1;}
+.abx-kiss-gif-layer.is-fading{opacity:0;}
+.abx-kiss-gif-image{display:block;width:min(92%,420px);height:min(88%,420px);max-width:100%;max-height:100%;object-fit:contain;opacity:.28;filter:saturate(.72);}
+@media(prefers-reduced-motion:reduce){.abx-kiss-gif-layer{transition:none;}}

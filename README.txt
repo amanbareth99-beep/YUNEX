@@ -1,18 +1,5 @@
-ABAROX Navigation Stability Update
+ABAROX Kiss GIF first-pass implementation
 
-Files:
-- index.html
-- style.css
-- script.js
-- supabase-config.js (unchanged; included for a complete code bundle)
+Only Kiss GIF animation was added. It triggers on kiss phrases and kiss emojis, in the visible chat messages area, at 28% opacity. The GIF was slowed to 300ms per frame (9 frames, about 2.7 seconds) and configured without looping. Old other animation systems were not added or modified.
 
-Apply only to the supabase-auth-test branch. Do not update main.
-
-Changes:
-- Removed the "Aman Bareth" label beside the ABAROX brand in the top bar.
-- Removed the Account & Security contact-details section from Profile Settings.
-- Kept the bottom navigation outside the scrolling <main> element.
-- Consolidated duplicate mobile navigation CSS into one fixed bottom-dock rule.
-- Prevented Android VisualViewport scroll updates from resizing/repositioning ordinary sections; chat retains its keyboard viewport handling.
-
-Assets are intentionally excluded. Existing GitHub assets must remain untouched.
+Upload the contents of this folder to the supabase-auth-test branch. Do not upload to main.

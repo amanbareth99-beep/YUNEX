@@ -1290,6 +1290,65 @@
     chatSendButton.addEventListener('mousedown', event => event.preventDefault());
   }
 
+  // ABAROX single Kiss GIF animation system (independent from old CSS/SVG effects).
+  const kissGifCooldownMs = 3000;
+  let kissGifLastPlayed = 0;
+  let kissGifLayer = null;
+  function getKissGifChatZone() {
+    const messages = document.getElementById('chatMessages');
+    if (!messages) return null;
+    const rect = messages.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return null;
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  }
+  function playKissGif() {
+    const now = Date.now();
+    if (now - kissGifLastPlayed < kissGifCooldownMs) return false;
+    const zone = getKissGifChatZone();
+    if (!zone) return false;
+    kissGifLastPlayed = now;
+    if (kissGifLayer) kissGifLayer.remove();
+    const layer = document.createElement('div');
+    layer.className = 'abx-kiss-gif-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    Object.assign(layer.style, {
+      left: `${zone.left}px`, top: `${zone.top}px`, width: `${zone.width}px`, height: `${zone.height}px`
+    });
+    const img = document.createElement('img');
+    img.className = 'abx-kiss-gif-image';
+    img.alt = '';
+    img.draggable = false;
+    img.src = new URL('./assets/reactions/kiss.gif', document.baseURI).href;
+    img.onerror = () => { layer.remove(); if (kissGifLayer === layer) kissGifLayer = null; console.error('[ABAROX Kiss GIF] Failed to load:', img.src); };
+    img.onload = () => { layer.classList.add('is-visible'); };
+    layer.appendChild(img);
+    document.body.appendChild(layer);
+    kissGifLayer = layer;
+    // GIF has a finite playback; remove overlay after 3 seconds (slowed asset).
+    window.setTimeout(() => { layer.classList.add('is-fading'); }, 2600);
+    window.setTimeout(() => { layer.remove(); if (kissGifLayer === layer) kissGifLayer = null; }, 3100);
+    return true;
+  }
+  function isKissTrigger(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return false;
+    const emojiOnly = raw.replace(/[\uFE0F\u200D\s]/g, '');
+    if (emojiOnly === '😘' || emojiOnly === '😚' || emojiOnly === '😙' || emojiOnly === '😗' || emojiOnly === '💋') return true;
+    const normalized = raw.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (/\b(no|not|dont|don't|do not|never|stop|mat|nahi|nahin|na)\b.{0,24}\b(kiss|kissing|muah|chumma|chum(m)?a|chum(m)?ma|pappi|papa)\b/i.test(normalized)) return false;
+    return /\b(kiss|kissing|kiss me|muah|mwah|chumma|chum(m)?a|chum(m)?ma|pappi)\b/i.test(normalized) || /चुम्मा|चुम्मी|पप्पी/.test(raw);
+  }
+  function repositionKissGifLayer() {
+    if (!kissGifLayer) return;
+    const zone = getKissGifChatZone(); if (!zone) return;
+    Object.assign(kissGifLayer.style, {left:`${zone.left}px`,top:`${zone.top}px`,width:`${zone.width}px`,height:`${zone.height}px`});
+  }
+  window.addEventListener('resize', repositionKissGifLayer, {passive:true});
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', repositionKissGifLayer, {passive:true});
+    window.visualViewport.addEventListener('scroll', repositionKissGifLayer, {passive:true});
+  }
+
   if (chatForm) chatForm.addEventListener('submit', event => {
     event.preventDefault();
     const value = chatInput.value.trim();
@@ -1302,6 +1361,7 @@
     bubble.appendChild(messageText);
     addMessageMeta(bubble, '✓ Sent · demo', true);
     chatMessages.appendChild(bubble);
+    if (isKissTrigger(value)) requestAnimationFrame(playKissGif);
     chatInput.value = '';
     chatInput.focus({ preventScroll: true });
     chatMessages.scrollTop = chatMessages.scrollHeight;
