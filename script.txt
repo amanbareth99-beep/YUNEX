@@ -1440,7 +1440,10 @@
     bubble.appendChild(messageText);
     addMessageMeta(bubble, '✓ Sent · demo', true);
     chatMessages.appendChild(bubble);
-    const detectedAnimation = detectAutoAnimation(value);
+    // Standalone reaction emoji use the dedicated GIF/effect system only;
+    // do not also launch the legacy SVG auto-animation on the same send.
+    const isStandaloneReactionEmoji = reactionEmojiAnimations.includes(value.trim());
+    const detectedAnimation = isStandaloneReactionEmoji ? null : detectAutoAnimation(value);
     if (detectedAnimation) requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
     triggerSentEmojiReaction(value);
     chatInput.value = '';
