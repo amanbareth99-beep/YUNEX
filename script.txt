@@ -1338,6 +1338,61 @@
     if (/\b(no|not|dont|don't|do not|never|stop|mat|nahi|nahin|na)\b.{0,24}\b(kiss|kissing|muah|chumma|chum(m)?a|chum(m)?ma|pappi|papa)\b/i.test(normalized)) return false;
     return /\b(kiss|kissing|kiss me|muah|mwah|chumma|chum(m)?a|chum(m)?ma|pappi)\b/i.test(normalized) || /चुम्मा|चुम्मी|पप्पी/.test(raw);
   }
+
+  // ABAROX one-shot Love GIF: follows the exact same chat-zone, fade, opacity and timing rules as Kiss.
+  const loveGifCooldownMs = 3000;
+  let loveGifLastPlayed = 0;
+  let loveGifLayer = null;
+  function playLoveGif() {
+    const now = Date.now();
+    if (now - loveGifLastPlayed < loveGifCooldownMs) return false;
+    const zone = getKissGifChatZone();
+    if (!zone) return false;
+    loveGifLastPlayed = now;
+    if (loveGifLayer) loveGifLayer.remove();
+    const layer = document.createElement('div');
+    layer.className = 'abx-kiss-gif-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    Object.assign(layer.style, {
+      left: `${zone.left}px`, top: `${zone.top}px`, width: `${zone.width}px`, height: `${zone.height}px`
+    });
+    const img = document.createElement('img');
+    img.className = 'abx-kiss-gif-image';
+    img.alt = '';
+    img.draggable = false;
+    img.src = new URL('./assets/reactions/love.gif', document.baseURI).href;
+    img.onerror = () => { layer.remove(); if (loveGifLayer === layer) loveGifLayer = null; console.error('[ABAROX Love GIF] Failed to load:', img.src); };
+    img.onload = () => { layer.classList.add('is-visible'); };
+    layer.appendChild(img);
+    document.body.appendChild(layer);
+    loveGifLayer = layer;
+    window.setTimeout(() => { layer.classList.add('is-fading'); }, 2600);
+    window.setTimeout(() => { layer.remove(); if (loveGifLayer === layer) loveGifLayer = null; }, 3100);
+    return true;
+  }
+  function isLoveTrigger(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return false;
+    // Heart emojis trigger the Love GIF even when included with a short message.
+    if (/[❤♥💕💗💖💓💘💝💞💟]/u.test(raw)) return true;
+    const normalized = raw.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    // Negated phrases should not trigger a romantic animation.
+    if (/\b(dont|do not|never|not|nahi|nahin|mat)\b.{0,35}\b(love|pyar|pyaar|prem)\b/i.test(normalized)) return false;
+    return /\b(i love you|love you|love u|luv you|luv u|ily|i luv you)\b/i.test(normalized)
+      || /\b(tere se|tujh se|tujhse|tum se|tumse|aapse|apse)\b.{0,30}\b(pyar|pyaar|prem)\b.{0,20}\b(karta|karti|karata|kartee)\b.{0,12}\b(hu|hoon|hun)\b/i.test(normalized)
+      || /\b(pyar|pyaar|prem)\b.{0,20}\b(karta|karti|karata|kartee)\b.{0,12}\b(hu|hoon|hun)\b/i.test(normalized)
+      || /मैं.{0,20}(तुमसे|तुझसे|तेरे से|आपसे).{0,20}(प्यार|प्रेम).{0,15}(करता|करती).{0,10}(हूँ|हु)/u.test(raw);
+  }
+  function repositionLoveGifLayer() {
+    if (!loveGifLayer) return;
+    const zone = getKissGifChatZone(); if (!zone) return;
+    Object.assign(loveGifLayer.style, {left:`${zone.left}px`,top:`${zone.top}px`,width:`${zone.width}px`,height:`${zone.height}px`});
+  }
+  window.addEventListener('resize', repositionLoveGifLayer, {passive:true});
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', repositionLoveGifLayer, {passive:true});
+    window.visualViewport.addEventListener('scroll', repositionLoveGifLayer, {passive:true});
+  }
   function repositionKissGifLayer() {
     if (!kissGifLayer) return;
     const zone = getKissGifChatZone(); if (!zone) return;
@@ -1362,6 +1417,7 @@
     addMessageMeta(bubble, '✓ Sent · demo', true);
     chatMessages.appendChild(bubble);
     if (isKissTrigger(value)) requestAnimationFrame(playKissGif);
+    else if (isLoveTrigger(value)) requestAnimationFrame(playLoveGif);
     chatInput.value = '';
     chatInput.focus({ preventScroll: true });
     chatMessages.scrollTop = chatMessages.scrollHeight;
