@@ -1417,7 +1417,7 @@
     const layer = document.createElement('div'); layer.className = 'abx-user-reaction-layer'; document.body.appendChild(layer);
     layer.replaceChildren(); layer.style.top = `${zone.top}px`; layer.style.bottom = `${zone.bottom}px`;
     layer.style.zIndex = '20';
-    const image = document.createElement('img'); image.src = 'assets/reactions/kiss.gif'; image.alt = ''; image.className = 'abx-user-reaction-kiss';
+    const image = document.createElement('img'); image.src = new URL('/YUNEX/assets/reactions/kiss.gif', window.location.origin).href; image.alt = ''; image.className = 'abx-user-reaction-kiss';
     image.onerror = () => { layer.remove(); };
     layer.appendChild(image);
     layer.classList.remove('is-fading'); void layer.offsetHeight;
