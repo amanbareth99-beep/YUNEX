@@ -16,6 +16,3 @@ Changes:
 - Prevented Android VisualViewport scroll updates from resizing/repositioning ordinary sections; chat retains its keyboard viewport handling.
 
 Assets are intentionally excluded. Existing GitHub assets must remain untouched.
-
-
-KISS GIF FIX (2026-11-29): Old Kiss SVG/CSS trigger removed from auto-animation route. Text Kiss and standalone 😘 use assets/reactions/kiss.gif. GIF path is relative to page base, and cooldown starts after successful GIF load.

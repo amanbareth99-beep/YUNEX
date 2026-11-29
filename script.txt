@@ -1387,6 +1387,7 @@
   // No long-press picker. The animation runs once in the viewport zone and each emoji
   // has an independent 60-second cooldown. Reaction effects are separate from auto text animations.
   const reactionCooldownMs = 60000;
+  const kissGifCooldownMs = 3500;
   const reactionCooldowns = new Map();
   const reactionEmojiAnimations = ['😘','❤️','😂','🥺','😢','🔥'];
   function triggerSentEmojiReaction(value) {
@@ -1396,13 +1397,9 @@
     if (!normalizedList.includes(emoji)) return;
     const now = Date.now(), until = reactionCooldowns.get(emoji) || 0;
     if (now < until) return;
-    if (emoji === '😘') {
-      // Cooldown begins only once the GIF has successfully loaded.
-      playKissReaction(() => reactionCooldowns.set(emoji, Date.now() + reactionCooldownMs));
-      return;
-    }
-    const played = playSimpleReaction(value.trim());
-    if (played) reactionCooldowns.set(emoji, now + reactionCooldownMs);
+    // Only start cooldown after the effect is actually launched.
+    const played = emoji === '😘' ? playKissReaction() : playSimpleReaction(value.trim());
+    if (played) reactionCooldowns.set(emoji, now + (emoji === '😘' ? kissGifCooldownMs : reactionCooldownMs));
   }
   function getReactionZone() {
     const chat = document.getElementById('chat');
@@ -1415,31 +1412,29 @@
     const bottomEdge = cr && cr.top < window.innerHeight && cr.top > top ? cr.top : window.innerHeight * 0.82;
     return { top: Math.max(0, top), bottom: Math.max(0, window.innerHeight - bottomEdge) };
   }
-  function playKissReaction(onLoaded) {
-    const zone = getReactionZone();
+  function playKissReaction() {
+    const chat = document.getElementById('chat');
+    const header = chat && chat.querySelector('.chat-top-fixed');
+    const composer = chat && chat.querySelector('#chatForm');
+    if (!chat || !header || !composer) return false;
+    const headerRect = header.getBoundingClientRect();
+    const composerRect = composer.getBoundingClientRect();
+    const top = Math.max(0, headerRect.bottom + 3);
+    const bottomEdge = Math.max(top + 80, Math.min(window.innerHeight, composerRect.top - 2));
     const layer = document.createElement('div');
     layer.className = 'abx-user-reaction-layer';
+    Object.assign(layer.style, { top: `${top}px`, bottom: `${Math.max(0, window.innerHeight - bottomEdge)}px`, zIndex: '4' });
     document.documentElement.appendChild(layer);
-    layer.replaceChildren();
-    Object.assign(layer.style, {
-      top: `${zone.top}px`,
-      bottom: `${zone.bottom}px`,
-      zIndex: '2147483647'
-    });
     const image = document.createElement('img');
-    image.src = new URL('./assets/reactions/kiss.gif', document.baseURI).href;
-    image.alt = '';
+    image.alt = 'Kiss animation';
     image.className = 'abx-user-reaction-kiss';
+    image.src = new URL('assets/reactions/kiss.gif', document.baseURI).href;
+    image.onerror = () => { console.warn('ABAROX Kiss GIF failed to load:', image.src); layer.remove(); };
     image.onload = () => {
-      if (typeof onLoaded === 'function') onLoaded();
-      layer.classList.remove('is-fading');
-      void layer.offsetHeight;
-      window.setTimeout(() => layer.classList.add('is-fading'), 1600);
-      window.setTimeout(() => layer.remove(), 2050);
-    };
-    image.onerror = () => {
-      console.error('[ABAROX] Kiss GIF failed to load:', image.src);
-      layer.remove();
+      layer.classList.add('is-ready');
+      // This GIF is authored for one play (~3 seconds); remove after it finishes.
+      window.setTimeout(() => layer.classList.add('is-fading'), 3000);
+      window.setTimeout(() => layer.remove(), 3400);
     };
     layer.appendChild(image);
     return true;
@@ -1470,13 +1465,14 @@
     // do not also launch the legacy SVG auto-animation on the same send.
     const isStandaloneReactionEmoji = reactionEmojiAnimations.some(item => item.replace(/[\uFE0F\u200D]/g, '') === value.trim().replace(/[\uFE0F\u200D]/g, ''));
     const detectedAnimation = isStandaloneReactionEmoji ? null : detectAutoAnimation(value);
-    // Kiss phrases and standalone 😘 both use the GIF; never launch the old SVG Kiss.
-    if (detectedAnimation === 'kiss') {
+    // Kiss and Love phrases use the dedicated translucent GIF in the chat viewport.
+    // Never run the old SVG/CSS Kiss or Love scenes for these triggers.
+    if (detectedAnimation === 'kiss' || detectedAnimation === 'love') {
       triggerSentEmojiReaction('😘');
     } else if (detectedAnimation) {
       requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
     }
-    triggerSentEmojiReaction(isStandaloneReactionEmoji ? value : '');
+    triggerSentEmojiReaction(value);
     chatInput.value = '';
     chatInput.focus({ preventScroll: true });
     chatMessages.scrollTop = chatMessages.scrollHeight;
