@@ -1390,38 +1390,35 @@
   const reactionCooldownMs = 60000;
   const reactionCooldowns = new Map();
   const reactionEmojiAnimations = ['😘','❤️','😂','🥺','😢','🔥'];
-  function normalizeReactionEmoji(value) {
-    return String(value || '').trim().replace(/[\uFE0E\uFE0F]/g, '');
-  }
   function triggerSentEmojiReaction(value) {
-    const emoji = normalizeReactionEmoji(value);
-    const supported = reactionEmojiAnimations.map(normalizeReactionEmoji);
-    if (!supported.includes(emoji)) return;
+    // Normalize variation selectors/zero-width characters from mobile keyboards.
+    const emoji = String(value || '').trim().replace(/[\uFE0F\u200D]/g, '');
+    const normalizedList = reactionEmojiAnimations.map(item => item.replace(/[\uFE0F\u200D]/g, ''));
+    if (!normalizedList.includes(emoji)) return;
     const now = Date.now(), until = reactionCooldowns.get(emoji) || 0;
     if (now < until) return;
-    // Start cooldown only when the effect was actually placed on screen.
-    const played = emoji === '😘' ? playKissReaction() : playSimpleReaction(emoji);
+    // Only start cooldown after the effect is actually launched.
+    const played = emoji === '😘' ? playKissReaction() : playSimpleReaction(value.trim());
     if (played) reactionCooldowns.set(emoji, now + reactionCooldownMs);
   }
   function getReactionZone() {
     const chat = document.getElementById('chat');
     const header = chat && chat.querySelector('.chat-top-fixed');
     const composer = chat && chat.querySelector('#chatForm');
-    if (!chat || !header || !composer) return null;
-    const hr = header.getBoundingClientRect(), cr = composer.getBoundingClientRect();
-    // Use measured chat bounds as a fallback when Android keyboard/viewport
-    // resizing makes the header and composer appear to overlap briefly.
-    const chatRect = chat.getBoundingClientRect();
-    const top = Math.max(hr.bottom, chatRect.top);
-    const bottomEdge = Math.min(cr.top, chatRect.bottom, window.innerHeight);
-    if (bottomEdge - top < 48) return null;
-    return { top, bottom: Math.max(0, window.innerHeight - bottomEdge) };
+    const hr = header ? header.getBoundingClientRect() : null;
+    const cr = composer ? composer.getBoundingClientRect() : null;
+    // Do not suppress the effect if layout measurements fail: use a safe viewport zone.
+    const top = hr && hr.bottom > 0 ? Math.min(window.innerHeight * 0.35, hr.bottom + 4) : window.innerHeight * 0.18;
+    const bottomEdge = cr && cr.top < window.innerHeight && cr.top > top ? cr.top : window.innerHeight * 0.82;
+    return { top: Math.max(0, top), bottom: Math.max(0, window.innerHeight - bottomEdge) };
   }
   function playKissReaction() {
-    const zone = getReactionZone(); if (!zone) return;
+    const zone = getReactionZone();
     const layer = document.createElement('div'); layer.className = 'abx-user-reaction-layer'; document.body.appendChild(layer);
     layer.replaceChildren(); layer.style.top = `${zone.top}px`; layer.style.bottom = `${zone.bottom}px`;
+    layer.style.zIndex = '20';
     const image = document.createElement('img'); image.src = 'assets/reactions/kiss.gif'; image.alt = ''; image.className = 'abx-user-reaction-kiss';
+    image.onerror = () => { layer.remove(); };
     layer.appendChild(image);
     layer.classList.remove('is-fading'); void layer.offsetHeight;
     window.setTimeout(() => layer.classList.add('is-fading'), 1600);
@@ -1436,7 +1433,6 @@
     layer.appendChild(burst); layer.classList.remove('is-fading'); void layer.offsetHeight;
     window.setTimeout(() => layer.classList.add('is-fading'), 1150);
     window.setTimeout(() => layer.remove(), 1500);
-    return true;
   }
 
   if (chatForm) chatForm.addEventListener('submit', event => {
@@ -1451,17 +1447,12 @@
     bubble.appendChild(messageText);
     addMessageMeta(bubble, '✓ Sent · demo', true);
     chatMessages.appendChild(bubble);
-    // Kiss (text or standalone emoji) must use the uploaded GIF route only.
-    // Normalize emoji presentation selectors so Android keyboard variants match.
-    const normalizedReaction = normalizeReactionEmoji(value);
-    const isStandaloneReactionEmoji = reactionEmojiAnimations.map(normalizeReactionEmoji).includes(normalizedReaction);
+    // Standalone reaction emoji use the dedicated GIF/effect system only;
+    // do not also launch the legacy SVG auto-animation on the same send.
+    const isStandaloneReactionEmoji = reactionEmojiAnimations.some(item => item.replace(/[\uFE0F\u200D]/g, '') === value.trim().replace(/[\uFE0F\u200D]/g, ''));
     const detectedAnimation = isStandaloneReactionEmoji ? null : detectAutoAnimation(value);
-    if (detectedAnimation === 'kiss') {
-      triggerSentEmojiReaction('😘');
-    } else if (detectedAnimation) {
-      requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
-    }
-    if (isStandaloneReactionEmoji) triggerSentEmojiReaction(normalizedReaction);
+    if (detectedAnimation) requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
+    triggerSentEmojiReaction(value);
     chatInput.value = '';
     chatInput.focus({ preventScroll: true });
     chatMessages.scrollTop = chatMessages.scrollHeight;
