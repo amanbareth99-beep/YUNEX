@@ -920,7 +920,6 @@
     const art = {
       love: `<svg viewBox="0 0 220 200" role="presentation"><defs><linearGradient id="abxL" x2=".8" y2="1"><stop stop-color="#fff4fb"/><stop offset=".28" stop-color="#ff83c0"/><stop offset=".68" stop-color="#f52b88"/><stop offset="1" stop-color="#a90050"/></linearGradient><radialGradient id="abxSh"><stop stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient></defs><path d="M110 181 25 99C-24 48 40-12 91 28l19 19 19-19c51-40 115 20 66 71Z" fill="url(#abxL)" stroke="#fff0fa" stroke-width="5"/><ellipse cx="70" cy="62" rx="35" ry="18" fill="url(#abxSh)" transform="rotate(-28 70 62)"/><path d="M35 99Q110 180 185 99" fill="none" stroke="#ffdaed" stroke-width="4" opacity=".65"/></svg>`,
       miss: `<svg viewBox="0 0 220 200" role="presentation"><defs><linearGradient id="abxM" x2=".8" y2="1"><stop stop-color="#e8fbff"/><stop offset=".35" stop-color="#75caff"/><stop offset="1" stop-color="#2768d9"/></linearGradient></defs><path d="M110 181 25 99C-24 48 40-12 91 28l19 19 19-19c51-40 115 20 66 71Z" fill="url(#abxM)" stroke="#e8f9ff" stroke-width="5"/><ellipse cx="77" cy="88" rx="17" ry="23" fill="white"/><ellipse cx="143" cy="88" rx="17" ry="23" fill="white"/><ellipse cx="80" cy="94" rx="8" ry="13" fill="#173a70"/><ellipse cx="140" cy="94" rx="8" ry="13" fill="#173a70"/><circle cx="83" cy="88" r="4" fill="white"/><circle cx="143" cy="88" r="4" fill="white"/><path d="M85 139Q110 119 135 139" fill="none" stroke="#713d70" stroke-width="8" stroke-linecap="round"/><path d="M66 111q-18 22-7 37" fill="none" stroke="#b9edff" stroke-width="8" stroke-linecap="round"/><path d="M154 111q18 22 7 37" fill="none" stroke="#b9edff" stroke-width="8" stroke-linecap="round"/></svg>`,
-      kiss: `<svg viewBox="0 0 240 160" role="presentation"><defs><linearGradient id="abxK" x2="0" y2="1"><stop stop-color="#ffb3d0"/><stop offset=".42" stop-color="#f32676"/><stop offset="1" stop-color="#8b063d"/></linearGradient></defs><path d="M15 78Q48 18 119 65Q190 18 225 78Q190 138 119 94Q48 138 15 78Z" fill="url(#abxK)" stroke="#ffd8e8" stroke-width="5"/><path d="M22 78Q75 48 119 65Q163 48 218 78Q166 91 119 94Q72 91 22 78Z" fill="#b90d52"/><path d="M53 57Q83 45 103 66" fill="none" stroke="#fff1f7" stroke-width="8" stroke-linecap="round" opacity=".8"/></svg>`,
       angry: `<svg viewBox="0 0 220 220" role="presentation"><defs><radialGradient id="abxA"><stop stop-color="#ffb19b"/><stop offset=".55" stop-color="#ff4a36"/><stop offset="1" stop-color="#a80016"/></radialGradient></defs><circle cx="110" cy="110" r="91" fill="url(#abxA)" stroke="#ffd0c5" stroke-width="6"/><path d="M48 78 94 94M172 78 126 94" stroke="#5b0010" stroke-width="13" stroke-linecap="round"/><ellipse cx="77" cy="111" rx="13" ry="18" fill="#fff"/><ellipse cx="143" cy="111" rx="13" ry="18" fill="#fff"/><circle cx="80" cy="113" r="8" fill="#5b0010"/><circle cx="140" cy="113" r="8" fill="#5b0010"/><path d="M75 165Q110 125 145 165" fill="#690018" stroke="#4b0012" stroke-width="5"/><path d="M25 33l22 18M195 33l-22 18" stroke="#ffdf69" stroke-width="8" stroke-linecap="round"/></svg>`,
       horror: `<svg viewBox="0 0 300 220" role="presentation"><defs><linearGradient id="abxW" x2="0" y2="1"><stop stop-color="#d8e0dc"/><stop offset="1" stop-color="#58606a"/></linearGradient></defs><path d="M18 185Q145 163 278 190" stroke="#8a4d22" stroke-width="9" stroke-linecap="round"/><path d="M30 177l-13-20m25 18-4-25m13 24 6-22m-34 25-13-12" stroke="#c58a42" stroke-width="6"/><path d="M113 53 151 8l35 45" fill="#15151d" stroke="#7a253b" stroke-width="5"/><path d="M91 88Q92 42 151 43Q213 46 211 112L192 177Q151 198 108 174Z" fill="url(#abxW)" stroke="#313642" stroke-width="6"/><path d="M108 94 144 106M194 94 158 106" stroke="#72001d" stroke-width="11" stroke-linecap="round"/><ellipse cx="128" cy="119" rx="12" ry="18" fill="#ff172e"/><ellipse cx="174" cy="119" rx="12" ry="18" fill="#ff172e"/><circle cx="128" cy="119" r="5" fill="#fff"/><circle cx="174" cy="119" r="5" fill="#fff"/><path d="M135 158Q151 140 168 158L160 178 143 178Z" fill="#230d18"/><path d="M150 176l-6 15m16-15 6 15" stroke="#fff" stroke-width="4"/><path d="M98 184 50 188M202 184l48 4" stroke="#4d2930" stroke-width="6"/></svg>`
     };
@@ -1397,8 +1396,12 @@
     if (!normalizedList.includes(emoji)) return;
     const now = Date.now(), until = reactionCooldowns.get(emoji) || 0;
     if (now < until) return;
-    // Only start cooldown after the effect is actually launched.
-    const played = emoji === '😘' ? playKissReaction() : playSimpleReaction(value.trim());
+    if (emoji === '😘') {
+      // Cooldown begins only once the GIF has successfully loaded.
+      playKissReaction(() => reactionCooldowns.set(emoji, Date.now() + reactionCooldownMs));
+      return;
+    }
+    const played = playSimpleReaction(value.trim());
     if (played) reactionCooldowns.set(emoji, now + reactionCooldownMs);
   }
   function getReactionZone() {
@@ -1412,17 +1415,33 @@
     const bottomEdge = cr && cr.top < window.innerHeight && cr.top > top ? cr.top : window.innerHeight * 0.82;
     return { top: Math.max(0, top), bottom: Math.max(0, window.innerHeight - bottomEdge) };
   }
-  function playKissReaction() {
+  function playKissReaction(onLoaded) {
     const zone = getReactionZone();
-    const layer = document.createElement('div'); layer.className = 'abx-user-reaction-layer'; document.body.appendChild(layer);
-    layer.replaceChildren(); layer.style.top = `${zone.top}px`; layer.style.bottom = `${zone.bottom}px`;
-    layer.style.zIndex = '20';
-    const image = document.createElement('img'); image.src = new URL('/YUNEX/assets/reactions/kiss.gif', window.location.origin).href; image.alt = ''; image.className = 'abx-user-reaction-kiss';
-    image.onerror = () => { layer.remove(); };
+    const layer = document.createElement('div');
+    layer.className = 'abx-user-reaction-layer';
+    document.documentElement.appendChild(layer);
+    layer.replaceChildren();
+    Object.assign(layer.style, {
+      top: `${zone.top}px`,
+      bottom: `${zone.bottom}px`,
+      zIndex: '2147483647'
+    });
+    const image = document.createElement('img');
+    image.src = new URL('./assets/reactions/kiss.gif', document.baseURI).href;
+    image.alt = '';
+    image.className = 'abx-user-reaction-kiss';
+    image.onload = () => {
+      if (typeof onLoaded === 'function') onLoaded();
+      layer.classList.remove('is-fading');
+      void layer.offsetHeight;
+      window.setTimeout(() => layer.classList.add('is-fading'), 1600);
+      window.setTimeout(() => layer.remove(), 2050);
+    };
+    image.onerror = () => {
+      console.error('[ABAROX] Kiss GIF failed to load:', image.src);
+      layer.remove();
+    };
     layer.appendChild(image);
-    layer.classList.remove('is-fading'); void layer.offsetHeight;
-    window.setTimeout(() => layer.classList.add('is-fading'), 1600);
-    window.setTimeout(() => layer.remove(), 2050);
     return true;
   }
   function playSimpleReaction(emoji) {
@@ -1451,8 +1470,13 @@
     // do not also launch the legacy SVG auto-animation on the same send.
     const isStandaloneReactionEmoji = reactionEmojiAnimations.some(item => item.replace(/[\uFE0F\u200D]/g, '') === value.trim().replace(/[\uFE0F\u200D]/g, ''));
     const detectedAnimation = isStandaloneReactionEmoji ? null : detectAutoAnimation(value);
-    if (detectedAnimation) requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
-    triggerSentEmojiReaction(value);
+    // Kiss phrases and standalone 😘 both use the GIF; never launch the old SVG Kiss.
+    if (detectedAnimation === 'kiss') {
+      triggerSentEmojiReaction('😘');
+    } else if (detectedAnimation) {
+      requestAnimationFrame(() => showAutoAnimation(detectedAnimation, bubble));
+    }
+    triggerSentEmojiReaction(isStandaloneReactionEmoji ? value : '');
     chatInput.value = '';
     chatInput.focus({ preventScroll: true });
     chatMessages.scrollTop = chatMessages.scrollHeight;
