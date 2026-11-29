@@ -1213,7 +1213,7 @@ html > .abx-reaction-overlay .abx-reaction-stage{position:absolute;inset:0;overf
 .abx-message-reaction-tray button{border:0;background:transparent;padding:3px 5px;font-size:21px;line-height:1;cursor:pointer}
 .abx-message-reaction-badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
 .abx-message-reaction-badge{border:1px solid #4b6891;background:#0a1830;color:#e8f4ff;border-radius:13px;padding:2px 7px;font-size:12px;line-height:1.35;cursor:pointer}
-.abx-user-reaction-layer{position:fixed;left:0;right:0;z-index:4;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .3s ease}
+.abx-user-reaction-layer{position:fixed;left:0;right:0;z-index:9999;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .3s ease}
 .abx-user-reaction-layer.is-fading{opacity:0}
 .abx-user-reaction-kiss{width:min(56vw,230px);max-height:70%;object-fit:contain;opacity:.86;filter:drop-shadow(0 0 7px rgba(255,93,170,.25)) drop-shadow(0 0 13px rgba(58,151,255,.22));animation:abx-kiss-reaction-pop .2s ease-out both}
 .abx-user-reaction-emoji{font-size:clamp(55px,18vw,105px);opacity:.83;text-shadow:0 0 14px rgba(255,80,150,.28),0 0 22px rgba(40,145,255,.2);animation:abx-reaction-pop .24s ease-out both}
