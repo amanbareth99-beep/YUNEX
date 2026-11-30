@@ -196,12 +196,12 @@
       document.getElementById('chatAttachOverlay').hidden = true;
       const mode=attachChoice.dataset.attach;
       if (mode==='gallery') document.getElementById('chatGalleryInput').click();
+      if (mode==='camera') document.getElementById('chatCameraInput').click();
       if (mode==='files') { const input=document.createElement('input'); input.type='file'; input.accept='*/*'; input.onchange=()=>{const f=input.files[0]; if(f){const b=document.createElement('div');b.className='chat-bubble sent attachment-bubble';b.textContent='📎 '+f.name;addMessageMetaSafe(b);document.getElementById('chatMessages').appendChild(b);}}; input.click(); }
       if (mode==='music') { const input=document.createElement('input'); input.type='file'; input.accept='audio/*'; input.onchange=()=>{const f=input.files[0];if(f){const b=document.createElement('div');b.className='chat-bubble sent attachment-bubble';const a=document.createElement('audio');a.controls=true;a.src=URL.createObjectURL(f);b.appendChild(a);addMessageMetaSafe(b);document.getElementById('chatMessages').appendChild(b);}};input.click(); }
       if (mode==='location') { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos=>{const b=document.createElement('div');b.className='chat-bubble sent';b.textContent='📍 Location: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5);addMessageMetaSafe(b);document.getElementById('chatMessages').appendChild(b);},()=>window.alert('Location permission denied or unavailable.')); else window.alert('Location is not supported on this device.'); }
       return;
     }
-    if (event.target.closest('#chatCameraButton')) { document.getElementById('chatCameraInput').click(); return; }
     if (event.target.closest('#chatEmojiButton')) { const panel=document.getElementById('chatEmojiPanel'); panel.hidden = !panel.hidden; if(!panel.hidden)history.pushState({yunex:true,view:currentView,chatOverlay:'emoji'},'', '#chat-emoji'); return; }
     const emoji = event.target.closest('#chatEmojiPanel button'); if (emoji) { const input=document.getElementById('chatInput'); input.value += emoji.textContent; input.focus(); return; }
     if (event.target.closest('#hugButton')) {
