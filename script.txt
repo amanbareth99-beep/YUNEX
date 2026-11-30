@@ -178,7 +178,34 @@
       return;
     }
 
+    if (event.target.closest('#chatMenuButton')) { document.getElementById('chatOptionsOverlay').hidden = false; history.pushState({yunex:true,view:currentView,chatOverlay:'menu'},'', '#chat-menu'); return; }
+    if (event.target.closest('#closeChatOptions')) { document.getElementById('chatOptionsOverlay').hidden = true; return; }
+    const chatOption = event.target.closest('[data-chat-option]');
+    if (chatOption) {
+      document.getElementById('chatOptionsOverlay').hidden = true;
+      const opt = chatOption.dataset.chatOption;
+      if (opt === 'theme') { const current = document.body.dataset.theme || 'dark'; saveThemeChoice(current === 'light' ? 'dark' : 'light'); }
+      if (opt === 'clear') { if (window.confirm('Clear all messages from this chat?')) { const box=document.getElementById('chatMessages'); box.replaceChildren(); const empty=document.createElement('div'); empty.className='chat-empty-state'; empty.textContent='This chat is empty.'; box.appendChild(empty); } }
+      if (opt === 'block') { if (window.confirm('Block this person?')) window.alert('Block option selected. Backend blocking is not connected yet.'); }
+      return;
+    }
+    if (event.target.closest('#chatAttachButton')) { document.getElementById('chatAttachOverlay').hidden = false; history.pushState({yunex:true,view:currentView,chatOverlay:'attach'},'', '#chat-attach'); return; }
+    if (event.target.closest('#closeChatAttach')) { document.getElementById('chatAttachOverlay').hidden = true; return; }
+    const attachChoice = event.target.closest('[data-attach]');
+    if (attachChoice) {
+      document.getElementById('chatAttachOverlay').hidden = true;
+      const mode=attachChoice.dataset.attach;
+      if (mode==='gallery') document.getElementById('chatGalleryInput').click();
+      if (mode==='files') { const input=document.createElement('input'); input.type='file'; input.accept='*/*'; input.onchange=()=>{const f=input.files[0]; if(f){const b=document.createElement('div');b.className='chat-bubble sent attachment-bubble';b.textContent='📎 '+f.name;addMessageMetaSafe(b);document.getElementById('chatMessages').appendChild(b);}}; input.click(); }
+      if (mode==='music') { const input=document.createElement('input'); input.type='file'; input.accept='audio/*'; input.onchange=()=>{const f=input.files[0];if(f){const b=document.createElement('div');b.className='chat-bubble sent attachment-bubble';const a=document.createElement('audio');a.controls=true;a.src=URL.createObjectURL(f);b.appendChild(a);addMessageMetaSafe(b);document.getElementById('chatMessages').appendChild(b);}};input.click(); }
+      if (mode==='location') { if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos=>{const b=document.createElement('div');b.className='chat-bubble sent';b.textContent='📍 Location: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5);addMessageMetaSafe(b);document.getElementById('chatMessages').appendChild(b);},()=>window.alert('Location permission denied or unavailable.')); else window.alert('Location is not supported on this device.'); }
+      return;
+    }
+    if (event.target.closest('#chatCameraButton')) { document.getElementById('chatCameraInput').click(); return; }
+    if (event.target.closest('#chatEmojiButton')) { const panel=document.getElementById('chatEmojiPanel'); panel.hidden = !panel.hidden; if(!panel.hidden)history.pushState({yunex:true,view:currentView,chatOverlay:'emoji'},'', '#chat-emoji'); return; }
+    const emoji = event.target.closest('#chatEmojiPanel button'); if (emoji) { const input=document.getElementById('chatInput'); input.value += emoji.textContent; input.focus(); return; }
     if (event.target.closest('#hugButton')) {
+      history.pushState({yunex:true,view:currentView,chatOverlay:'hug'},'', '#chat-hug');
       const overlay = document.getElementById('hugOverlay');
       document.getElementById('hugRequestText').textContent = `You sent a Hug request to ${activeDemoUser.name}. Accept it in this local preview to see the animation.`;
       document.getElementById('hugPreview').textContent = '🤗';
@@ -195,10 +222,8 @@
     const reactionButton = event.target.closest('[data-reaction]');
     if (reactionButton) { appendAnimatedReaction(reactionButton.dataset.reaction, reactionButton.innerText.trim(), reactionButton.querySelector('span')?.textContent || 'Reaction'); document.getElementById('reactionTray').hidden = true; return; }
     if (event.target.closest('#reactionToggle')) { const tray = document.getElementById('reactionTray'); tray.hidden = !tray.hidden; return; }
-    if (event.target.closest('#gamesButton')) { document.getElementById('gamesOverlay').hidden = false; return; }
+    if (event.target.closest('#gamesButton')) { document.getElementById('gamesOverlay').hidden = false; history.pushState({yunex:true,view:currentView,chatOverlay:'game'},'', '#chat-game'); return; }
     if (event.target.closest('#closeGames')) { document.getElementById('gamesOverlay').hidden = true; return; }
-    const gameChoice = event.target.closest('.game-choice');
-    if (gameChoice) { selectGame(gameChoice.dataset.game); return; }
     if (event.target.closest('#sendGameInvite')) { document.getElementById('gameStatus').textContent = 'Game invitation prepared for ' + activeDemoUser.name + ' · demo only; no notification is sent to another device.'; return; }
     if (event.target.closest('#acceptGameInvite')) { document.getElementById('gameStatus').textContent = 'Invitation accepted in this local preview. Start playing!'; return; }
     if (event.target.closest('#declineGameInvite')) { document.getElementById('gameStatus').textContent = 'Invitation declined in this local preview.'; return; }
@@ -217,6 +242,9 @@
 
   // Android/browser Back: go to the previous YUNEX screen, not out of the site.
   window.addEventListener('popstate', event => {
+    const overlays=['chatOptionsOverlay','chatAttachOverlay','chatEmojiPanel','gamesOverlay','hugOverlay'];
+    for (const id of overlays) { const el=document.getElementById(id); if(el && !el.hidden){el.hidden=true;return;} }
+    if (founderDatesOverlay && !founderDatesOverlay.hidden) { showSettingsPage('main'); founderDatesOverlay.hidden=true; return; }
     if (currentView === 'chat' && chatKeyboardHistoryEntry) {
       chatKeyboardHistoryEntry = false;
       const input = document.getElementById('chatInput');
@@ -832,12 +860,7 @@
     box.append(visual, caption); addMessageMetaSafe(box);
     const messages = document.getElementById('chatMessages'); messages.appendChild(box); messages.scrollTop = messages.scrollHeight;
   }
-  // Reactions launcher is added beside the existing chat input without disturbing send/gallery behavior.
-  const chatFormForReaction = document.getElementById('chatForm');
-  if (chatFormForReaction && !document.getElementById('reactionToggle')) {
-    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.id = 'reactionToggle'; toggle.className = 'chat-reaction-toggle'; toggle.setAttribute('aria-label','Open animated reactions'); toggle.textContent = '☺';
-    chatFormForReaction.insertBefore(toggle, chatFormForReaction.firstChild);
-  }
+  // Automatic text-triggered reactions only; no visible reaction picker.
 
   // Chat status preview: all delivery/read states below are simulated locally.
   // Real Sent/Delivered/Seen receipts require authenticated Supabase messaging.
@@ -1095,6 +1118,7 @@
     if (openButton) {
       event.preventDefault();
       showSettingsPage(openButton.dataset.settingsOpen);
+      history.pushState({ yunex: true, view: currentView, settingsLayer: openButton.dataset.settingsOpen }, '', '#profile-settings-' + openButton.dataset.settingsOpen);
       return;
     }
     const backButton = event.target.closest('[data-settings-back]');
@@ -1115,7 +1139,7 @@
     if(privateToggle)privateToggle.checked=!!privacy.isPrivate;
     if(tagToggle)tagToggle.checked=privacy.manualTagApproval!==false;
     renderSpecialDays();
-    if(founderDatesOverlay){showSettingsPage('main');founderDatesOverlay.hidden=false;}
+    if(founderDatesOverlay){showSettingsPage('main');founderDatesOverlay.hidden=false;founderDatesOverlay.querySelectorAll('[data-settings-back]').forEach(b=>b.remove());history.pushState({yunex:true,view:currentView,settingsLayer:'main'},'', '#profile-settings');}
   }
   if(founderSettingsButton)founderSettingsButton.addEventListener('click',openFounderDates);
 
@@ -1209,29 +1233,19 @@
   const chatInput = document.getElementById('chatInput');
   const presenceStatus = document.getElementById('chatPresenceStatus');
   const presenceText = document.getElementById('chatPresenceText');
-  const deleteChatButton = document.getElementById('deleteChatButton');
-  const chatGalleryButton = document.getElementById('chatGalleryButton');
+  const chatAttachButton = document.getElementById('chatAttachButton');
   const chatGalleryInput = document.getElementById('chatGalleryInput');
-  if (chatGalleryButton && chatGalleryInput) {
-    chatGalleryButton.addEventListener('pointerdown', event => event.preventDefault());
-    chatGalleryButton.addEventListener('click', () => chatGalleryInput.click());
-    chatGalleryInput.addEventListener('change', () => {
-      const file = chatGalleryInput.files && chatGalleryInput.files[0];
-      if (!file || !chatMessages) return;
-      const bubble = document.createElement('div');
-      bubble.className = 'chat-bubble sent attachment-bubble';
-      if (file.type.startsWith('image/')) {
-        const img = document.createElement('img'); img.alt = file.name || 'Photo attachment'; img.src = URL.createObjectURL(file); bubble.appendChild(img);
-      } else if (file.type.startsWith('video/')) {
-        const video = document.createElement('video'); video.controls = true; video.src = URL.createObjectURL(file); bubble.appendChild(video);
-      } else { bubble.textContent = file.name; }
-      addMessageMetaSafe(bubble);
-      chatMessages.appendChild(bubble);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-      chatGalleryInput.value = '';
-      if (chatInput) chatInput.focus({ preventScroll: true });
-    });
-  }
+  const chatCameraInput = document.getElementById('chatCameraInput');
+  const handleSelectedMedia = inputElement => {
+    const file = inputElement.files && inputElement.files[0];
+    if (!file || !chatMessages) return;
+    const bubble = document.createElement('div'); bubble.className = 'chat-bubble sent attachment-bubble';
+    if (file.type.startsWith('image/')) { const img=document.createElement('img'); img.alt=file.name||'Photo attachment'; img.src=URL.createObjectURL(file); bubble.appendChild(img); }
+    else if(file.type.startsWith('video/')) { const video=document.createElement('video');video.controls=true;video.src=URL.createObjectURL(file);bubble.appendChild(video); }
+    else bubble.textContent=file.name; addMessageMetaSafe(bubble);chatMessages.appendChild(bubble);chatMessages.scrollTop=chatMessages.scrollHeight;inputElement.value='';
+  };
+  if (chatGalleryInput) chatGalleryInput.addEventListener('change', () => handleSelectedMedia(chatGalleryInput));
+  if (chatCameraInput) chatCameraInput.addEventListener('change', () => handleSelectedMedia(chatCameraInput));
 
   function setChatPresence(isTyping) {
     if (!presenceStatus || !presenceText) return;
@@ -1240,16 +1254,6 @@
     presenceStatus.setAttribute('aria-label', isTyping ? 'Typing' : 'Online');
   }
 
-  if (deleteChatButton) deleteChatButton.addEventListener('click', () => {
-    if (!chatMessages || !window.confirm('Delete all messages in this chat?')) return;
-    chatMessages.replaceChildren();
-    const empty = document.createElement('div');
-    empty.className = 'chat-empty-state';
-    empty.textContent = 'This chat is empty.';
-    chatMessages.appendChild(empty);
-    setChatPresence(false);
-    if (chatInput) chatInput.focus({ preventScroll: true });
-  });
 
   function addMessageMetaSafe(bubble) {
     const meta = document.createElement('div'); meta.className = 'message-meta sent-meta';
@@ -1450,39 +1454,25 @@
 
   // Local-only previews for the two approved chat games. Cross-device turns and
   // invitation delivery require the Supabase Realtime game-session backend.
-  let selectedGame = 'ttt';
   let boardState = Array(9).fill('');
   let gameTurn = 'X';
-  let wordItems = ['ABAROX'];
-  function selectGame(which) {
-    selectedGame = which;
-    document.querySelectorAll('.game-choice').forEach(b => b.classList.toggle('active', b.dataset.game === which));
-    document.getElementById('ticTacToeBoard').hidden = which !== 'ttt';
-    document.getElementById('wordGamePanel').hidden = which !== 'word';
-    document.getElementById('gameStatus').textContent = which === 'ttt' ? 'Tic-Tac-Toe · local preview' : 'Word Game · local preview';
-  }
+  let gameFinished = false;
   function resetGames() {
-    boardState = Array(9).fill(''); gameTurn = 'X';
+    boardState = Array(9).fill(''); gameTurn = 'X'; gameFinished = false;
     document.querySelectorAll('[data-cell]').forEach(b => b.textContent = '');
-    wordItems = ['ABAROX']; document.getElementById('wordChain').textContent = wordItems.join(' · ');
-    document.getElementById('gameStatus').textContent = 'Game reset · local preview';
+    document.getElementById('gameStatus').textContent = 'Your turn: X';
   }
   function playCell(index) {
-    if (boardState[index]) return;
+    if (boardState[index] || gameFinished) return;
     boardState[index] = gameTurn;
     const button = document.querySelector('[data-cell="' + index + '"]');
     if (button) button.textContent = gameTurn;
     const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
     const won = wins.some(line => line.every(i => boardState[i] === gameTurn));
-    if (won) document.getElementById('gameStatus').textContent = gameTurn + ' wins · local preview';
-    else if (boardState.every(Boolean)) document.getElementById('gameStatus').textContent = 'Draw · local preview';
-    else { gameTurn = gameTurn === 'X' ? 'O' : 'X'; document.getElementById('gameStatus').textContent = 'Turn: ' + gameTurn + ' · local preview'; }
+    if (won) { gameFinished = true; document.getElementById('gameStatus').textContent = gameTurn + ' Wins'; window.alert(gameTurn + ' Wins!'); }
+    else if (boardState.every(Boolean)) { gameFinished = true; document.getElementById('gameStatus').textContent = 'Draw'; window.alert('Draw!'); }
+    else { gameTurn = gameTurn === 'X' ? 'O' : 'X'; document.getElementById('gameStatus').textContent = 'Turn: ' + gameTurn; }
   }
-  const wordForm = document.getElementById('wordForm');
-  if (wordForm) wordForm.addEventListener('submit', e => {
-    e.preventDefault(); const input = document.getElementById('wordInput'); const word = input.value.trim();
-    if (!word) return; wordItems.push(word); document.getElementById('wordChain').textContent = wordItems.join(' · '); input.value = '';
-  });
-  selectGame('ttt');
+  resetGames();
 
 })();
