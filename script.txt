@@ -13,6 +13,8 @@
 
   let currentView = 'feed';
   let currentProfileAuthUser = null;
+  let currentAccountIsPrivate = false;
+  let activeSearchedProfile = null;
   let activeDemoUser = { name: 'Riya Creates', handle: '@riya_demo' };
   const chatLockStorageKey='abaroxChatLocksPreview';const chatHistoryStorageKey='abaroxRecentChatsPreview';
   const sampleChatUsers=[{name:'Riya Creates',handle:'@riya_demo',avatar:'RC',last:'Welcome to ABAROX 👋'},{name:'Arjun Singh',handle:'@arjun_demo',avatar:'AS',last:'Keep creating. 🚀'}];
@@ -133,6 +135,7 @@
   document.addEventListener('click', event => {
     const profileButton = event.target.closest('.profile-open');
     if (profileButton) {
+      activeSearchedProfile = null;
       activeDemoUser = {
         name: profileButton.dataset.user || 'ABAROX Creator',
         handle: profileButton.dataset.handle || '@creator_demo'
@@ -172,13 +175,21 @@
     }
 
     if (event.target.closest('#followDemo')) {
-      const button = document.getElementById('followDemo');
-      const following = button.classList.toggle('following');
-      button.textContent = following ? 'Following' : 'Follow';
+      if (activeSearchedProfile?.profile_id) {
+        handleSearchedProfileFollow();
+      } else {
+        const button = document.getElementById('followDemo');
+        const following = button.classList.toggle('following');
+        button.textContent = following ? 'Following' : 'Follow';
+      }
       return;
     }
 
     if (event.target.closest('#messageDemo')) {
+      if (activeSearchedProfile?.is_private && !activeSearchedProfile?.viewer_can_message) {
+        alert('Private account par message bhejne ke liye pehle follow request accept honi zaroori hai.');
+        return;
+      }
       setActiveChat(activeDemoUser);
       navigate('chat');
       return;
@@ -405,6 +416,7 @@
     const photo = document.getElementById('founderPhoto');
 
     if (!user) {
+      currentAccountIsPrivate = false;
       if (nameEl) nameEl.textContent = 'Login to view your profile';
       if (handleEl) handleEl.textContent = '';
       if (bioEl) bioEl.textContent = '';
@@ -449,10 +461,13 @@
 
     try {
       const { data, error } = await yunexSupabase.from('profiles')
-        .select('full_name, username, bio, yunex_id, avatar_path')
+        .select('full_name, username, bio, yunex_id, avatar_path, is_private')
         .eq('id', user.id).maybeSingle();
       if (error) throw error;
 
+      currentAccountIsPrivate = !!data?.is_private;
+      const privacyToggle = document.getElementById('privateAccountToggle');
+      if (privacyToggle) privacyToggle.checked = currentAccountIsPrivate;
       const fullName = data?.full_name || user.user_metadata?.full_name ||
         (isFounder ? founderDefaults.name : 'ABAROX User');
       const username = data?.username || user.user_metadata?.username ||
@@ -732,16 +747,122 @@
     });
   });
 
-  // Public creator lookup by username OR ABAROX ID. Supabase RLS remains
-  // authoritative: private profiles that the viewer cannot read never appear.
+  // Search uses a security-definer RPC so private profiles can appear as a
+  // limited preview without exposing their bio or ABAROX ID before approval.
   const exploreSearch = document.getElementById('exploreSearch');
   const exploreResults = document.getElementById('exploreSearchResults');
   let exploreSearchTimer = null;
 
-  function openSearchedProfile(profile) {
-    if (!profile || !profile.id) return;
+  function setDemoProfileStats(profile) {
+    const stats = document.querySelectorAll('#demoProfile .demo-profile-stats b');
+    if (stats[0]) stats[0].textContent = '0'; // Posts table has not been created yet.
+    if (stats[1]) stats[1].textContent = String(profile.follower_count ?? 0);
+    if (stats[2]) stats[2].textContent = String(profile.following_count ?? 0);
+  }
+
+  async function refreshSearchedProfileFollowState() {
+    const profile = activeSearchedProfile;
+    const button = document.getElementById('followDemo');
+    const messageButton = document.getElementById('messageDemo');
+    if (!profile || !profile.profile_id || !button || !yunexSupabase) return;
+    const { data: sessionData } = await yunexSupabase.auth.getSession();
+    const viewer = sessionData?.session?.user;
+    if (!viewer) {
+      button.disabled = false;
+      button.textContent = 'Follow';
+      button.classList.remove('following');
+      profile.viewer_can_message = !profile.is_private;
+      if (messageButton) messageButton.disabled = !!profile.is_private;
+      return;
+    }
+    if (viewer.id === profile.profile_id) {
+      button.textContent = 'Your Profile';
+      button.disabled = true;
+      if (messageButton) messageButton.hidden = true;
+      profile.viewer_can_message = false;
+      return;
+    }
+    if (messageButton) messageButton.hidden = false;
+
+    const { data: followsData, error: followsError } = await yunexSupabase
+      .from('follows').select('follower_id')
+      .eq('follower_id', viewer.id).eq('following_id', profile.profile_id).maybeSingle();
+    if (followsError) throw followsError;
+    const isFollowing = !!followsData;
+    let isPending = false;
+    if (profile.is_private && !isFollowing) {
+      const { data: requestData, error: requestError } = await yunexSupabase
+        .from('follow_requests').select('id,status')
+        .eq('requester_id', viewer.id).eq('target_user_id', profile.profile_id)
+        .eq('status', 'pending').maybeSingle();
+      if (requestError) throw requestError;
+      isPending = !!requestData;
+    }
+    profile.viewer_can_message = !profile.is_private || isFollowing;
+    button.disabled = false;
+    button.classList.toggle('following', isFollowing);
+    button.textContent = isFollowing ? 'Following' : (isPending ? 'Requested' : (profile.is_private ? 'Request to Follow' : 'Follow'));
+    if (messageButton) messageButton.disabled = !profile.viewer_can_message;
+  }
+
+  async function handleSearchedProfileFollow() {
+    const profile = activeSearchedProfile;
+    const button = document.getElementById('followDemo');
+    if (!profile || !button || !yunexSupabase) return;
+    const { data: sessionData, error: sessionError } = await yunexSupabase.auth.getSession();
+    if (sessionError) { alert('Login session check nahi ho saka: ' + sessionError.message); return; }
+    const viewer = sessionData?.session?.user;
+    if (!viewer) { alert('Follow karne ke liye pehle login karein.'); setAuthMode('login'); navigate('account'); return; }
+    if (viewer.id === profile.profile_id) return;
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = 'Please wait…';
+    try {
+      const { data: existingFollow, error: followReadError } = await yunexSupabase
+        .from('follows').select('follower_id')
+        .eq('follower_id', viewer.id).eq('following_id', profile.profile_id).maybeSingle();
+      if (followReadError) throw followReadError;
+
+      if (existingFollow) {
+        const { error } = await yunexSupabase.from('follows').delete()
+          .eq('follower_id', viewer.id).eq('following_id', profile.profile_id);
+        if (error) throw error;
+      } else if (profile.is_private) {
+        const { data: pending, error: pendingError } = await yunexSupabase
+          .from('follow_requests').select('id')
+          .eq('requester_id', viewer.id).eq('target_user_id', profile.profile_id)
+          .eq('status', 'pending').maybeSingle();
+        if (pendingError) throw pendingError;
+        if (pending) {
+          const { error } = await yunexSupabase.from('follow_requests').delete().eq('id', pending.id);
+          if (error) throw error;
+        } else {
+          const { error } = await yunexSupabase.from('follow_requests').insert({
+            requester_id: viewer.id, target_user_id: profile.profile_id, status: 'pending'
+          });
+          if (error) throw error;
+        }
+      } else {
+        const { error } = await yunexSupabase.from('follows').insert({
+          follower_id: viewer.id, following_id: profile.profile_id
+        });
+        if (error) throw error;
+      }
+      await refreshSearchedProfileFollowState();
+    } catch (error) {
+      console.warn('Follow action failed:', error.message);
+      alert('Follow action nahi ho saka: ' + error.message);
+      button.textContent = originalText;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function openSearchedProfile(profile) {
+    if (!profile || !profile.profile_id) return;
+    activeSearchedProfile = { ...profile, viewer_can_message: !profile.is_private || !!profile.abarox_id };
     const name = profile.full_name || 'ABAROX User';
-    const handle = '@' + (profile.username || 'user');
+    const handle = profile.is_private && !profile.abarox_id ? '@private_account' : '@' + (profile.username || 'user');
     activeDemoUser = { name, handle };
 
     const nameEl = document.getElementById('demoName');
@@ -750,32 +871,25 @@
     const idEl = document.getElementById('demoAccountId');
     const avatarEl = document.getElementById('demoAvatar');
     const founderBadge = document.getElementById('demoFounderBadge');
+    const messageButton = document.getElementById('messageDemo');
 
     if (nameEl) nameEl.textContent = name;
     if (handleEl) handleEl.textContent = handle;
-    if (bioEl) bioEl.textContent = profile.bio || 'No bio added yet.';
-    if (idEl) idEl.textContent = profile.yunex_id || 'ID unavailable';
+    if (bioEl) bioEl.textContent = profile.is_private && !profile.abarox_id
+      ? 'This account is private. Send a follow request to see more.' : 'Loading profile…';
+    if (idEl) idEl.textContent = profile.abarox_id || (profile.is_private ? '' : 'ID unavailable');
+    if (idEl) idEl.parentElement.hidden = profile.is_private && !profile.abarox_id;
     if (avatarEl) {
-      avatarEl.dataset.profileAvatar = `user:${profile.id}`;
+      avatarEl.dataset.profileAvatar = `user:${profile.profile_id}`;
       avatarEl.dataset.remoteAvatar = 'false';
       avatarEl.innerHTML = '';
       avatarEl.textContent = name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
-      renderProfileAvatar(avatarEl, `user:${profile.id}`, name.slice(0, 1).toUpperCase());
+      renderProfileAvatar(avatarEl, `user:${profile.profile_id}`, name.slice(0, 1).toUpperCase());
     }
-    if (founderBadge) founderBadge.hidden = profile.id !== FOUNDER_AUTH_ID;
+    if (founderBadge) founderBadge.hidden = profile.profile_id !== FOUNDER_AUTH_ID;
+    if (messageButton) messageButton.hidden = false;
+    setDemoProfileStats(profile);
 
-    const follow = document.getElementById('followDemo');
-    if (follow) { follow.textContent = 'Follow'; follow.classList.remove('following'); }
-    const chatName = document.getElementById('chatName');
-    if (chatName) chatName.textContent = name;
-    const chatAvatar = document.getElementById('chatAvatar');
-    if (chatAvatar) {
-      chatAvatar.dataset.profileAvatar = `user:${profile.id}`;
-      chatAvatar.textContent = name.slice(0, 1).toUpperCase();
-    }
-    refreshAllProfileAvatars();
-    // Supabase avatar_path is public only for profiles returned by the SELECT
-    // policy; use the existing public avatars bucket without changing its rules.
     if (avatarEl && profile.avatar_path && yunexSupabase) {
       const publicUrl = /^https?:\/\//i.test(profile.avatar_path)
         ? profile.avatar_path
@@ -794,6 +908,28 @@
         remoteImage.src = publicUrl;
       }
     }
+
+    // RLS permits this detail read only for public profiles, the owner, or an
+    // accepted follower. A locked private profile remains a limited preview.
+    if (!profile.is_private || profile.abarox_id) {
+      const { data: detail, error } = await yunexSupabase.from('profiles')
+        .select('bio,username,yunex_id').eq('id', profile.profile_id).maybeSingle();
+      if (!error && detail) {
+        if (bioEl) bioEl.textContent = detail.bio || 'No bio added yet.';
+        if (handleEl) handleEl.textContent = '@' + (detail.username || 'user');
+        if (idEl) idEl.textContent = detail.yunex_id || profile.abarox_id || 'ID unavailable';
+        if (idEl) idEl.parentElement.hidden = false;
+      } else if (error) console.warn('Profile detail read was limited by RLS:', error.message);
+    }
+    const chatName = document.getElementById('chatName');
+    if (chatName) chatName.textContent = name;
+    const chatAvatar = document.getElementById('chatAvatar');
+    if (chatAvatar) {
+      chatAvatar.dataset.profileAvatar = `user:${profile.profile_id}`;
+      chatAvatar.textContent = name.slice(0, 1).toUpperCase();
+    }
+    refreshAllProfileAvatars();
+    await refreshSearchedProfileFollowState();
     navigate('demoProfile');
   }
 
@@ -809,36 +945,32 @@
     exploreSearchTimer = setTimeout(async () => {
       if (!yunexSupabase) { exploreResults.textContent = 'Search service is unavailable.'; return; }
       try {
-        const looksLikeId = /^(ABX-)?[0-9]{2,}$/i.test(term) || /^ABX-/i.test(term);
-        const searchValue = looksLikeId && !/^ABX-/i.test(term) ? `ABX-${term}` : term;
-        let query = yunexSupabase.from('profiles')
-          .select('id, full_name, username, yunex_id, bio, avatar_path');
-        query = looksLikeId
-          ? query.ilike('yunex_id', `%${searchValue}%`)
-          : query.ilike('username', `%${term}%`);
-        const { data, error } = await query.limit(20);
+        const { data, error } = await yunexSupabase.rpc('search_abarox_profiles', { p_term: term });
         if (error) throw error;
         exploreResults.replaceChildren();
         if (!data?.length) {
-          exploreResults.textContent = looksLikeId
-            ? 'Koi matching public ABAROX ID nahi mili.'
-            : 'Koi matching public username nahi mila.';
+          exploreResults.textContent = 'Koi matching ABAROX profile nahi mila.';
           return;
         }
         data.forEach(profile => {
           const item = document.createElement('button');
           item.type = 'button';
           item.className = 'explore-result-item';
-          item.setAttribute('aria-label', `Open ${profile.full_name || profile.username || 'user'} profile`);
+          item.setAttribute('aria-label', `Open ${profile.full_name || 'user'} profile`);
           const name = document.createElement('b'); name.textContent = profile.full_name || 'ABAROX User';
-          const username = document.createElement('span'); username.textContent = '@' + (profile.username || '');
-          const id = document.createElement('small'); id.textContent = profile.yunex_id || 'ABAROX ID unavailable';
-          item.append(name, username, id);
+          const username = document.createElement('span');
+          username.textContent = profile.is_private && !profile.abarox_id ? 'Private account' : '@' + (profile.username || '');
+          const id = document.createElement('small');
+          id.textContent = profile.abarox_id || '';
+          const counts = document.createElement('small');
+          counts.textContent = `0 posts · ${profile.follower_count || 0} followers · ${profile.following_count || 0} following`;
+          item.append(name, username, counts);
+          if (profile.abarox_id) item.append(id);
           item.addEventListener('click', () => openSearchedProfile(profile));
           exploreResults.appendChild(item);
         });
       } catch (error) {
-        exploreResults.textContent = 'Search failed. Supabase profiles SELECT policy/RLS ko check karna hoga.';
+        exploreResults.textContent = 'Search failed: search_abarox_profiles RPC ya permissions check karein.';
         console.warn('Explore profile search failed:', error.message);
       }
     }, 350);
@@ -882,7 +1014,101 @@
   }
   paintFounderProfile();
   const notificationsButton = document.getElementById('notificationsButton');
-  if (notificationsButton) notificationsButton.addEventListener('click', () => window.alert('You are all caught up. Notifications will appear here.'));
+  function ensureNotificationsOverlay() {
+    let overlay = document.getElementById('abaroxNotificationsOverlay');
+    if (overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'abaroxNotificationsOverlay';
+    overlay.className = 'abarox-notifications-overlay';
+    overlay.hidden = true;
+    overlay.innerHTML = '<section class="abarox-notifications-panel" role="dialog" aria-modal="true" aria-labelledby="abaroxNotificationsTitle"><header><div><p class="eyebrow">YOUR ACTIVITY</p><h2 id="abaroxNotificationsTitle">Notifications</h2></div><button type="button" id="closeAbaroxNotifications" aria-label="Close">×</button></header><h3>Follow requests</h3><div id="abaroxFollowRequests" class="abarox-notification-list"><p class="muted">Loading…</p></div><h3>Recent notifications</h3><div id="abaroxNotificationItems" class="abarox-notification-list"><p class="muted">Loading…</p></div></section>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', event => { if (event.target === overlay) overlay.hidden = true; });
+    overlay.querySelector('#closeAbaroxNotifications').addEventListener('click', () => { overlay.hidden = true; });
+    return overlay;
+  }
+
+  async function loadNotificationsCenter() {
+    if (!yunexSupabase) { alert('Supabase connection available nahi hai.'); return; }
+    const { data: sessionData, error: sessionError } = await yunexSupabase.auth.getSession();
+    if (sessionError) { alert('Login session check nahi ho saka: ' + sessionError.message); return; }
+    const user = sessionData?.session?.user;
+    if (!user) { alert('Notifications dekhne ke liye pehle login karein.'); setAuthMode('login'); navigate('account'); return; }
+    const overlay = ensureNotificationsOverlay();
+    const requestsBox = overlay.querySelector('#abaroxFollowRequests');
+    const notificationsBox = overlay.querySelector('#abaroxNotificationItems');
+    requestsBox.textContent = 'Loading follow requests…';
+    notificationsBox.textContent = 'Loading notifications…';
+    overlay.hidden = false;
+
+    try {
+      const [{ data: requests, error: requestError }, { data: notifications, error: notificationError }] = await Promise.all([
+        yunexSupabase.from('follow_requests').select('id,requester_id,created_at')
+          .eq('target_user_id', user.id).eq('status', 'pending').order('created_at', { ascending: false }),
+        yunexSupabase.from('notifications').select('id,type,message,created_at,is_read,actor_id')
+          .eq('recipient_id', user.id).order('created_at', { ascending: false }).limit(30)
+      ]);
+      if (requestError) throw requestError;
+      if (notificationError) throw notificationError;
+      requestsBox.replaceChildren();
+      if (!requests?.length) {
+        const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'No pending follow requests.'; requestsBox.appendChild(empty);
+      } else {
+        for (const request of requests) {
+          let displayName = 'ABAROX User';
+          try {
+            const { data: requester } = await yunexSupabase.from('profiles')
+              .select('full_name,username').eq('id', request.requester_id).maybeSingle();
+            if (requester?.full_name) displayName = requester.full_name;
+            else if (requester?.username) displayName = '@' + requester.username;
+          } catch (_) { /* Private requester identity is intentionally not exposed. */ }
+          const row = document.createElement('div'); row.className = 'abarox-notification-row';
+          const copy = document.createElement('div'); copy.className = 'abarox-notification-copy';
+          const title = document.createElement('b'); title.textContent = displayName;
+          const detail = document.createElement('small'); detail.textContent = 'Wants to follow your private account';
+          copy.append(title, detail);
+          const actions = document.createElement('div'); actions.className = 'abarox-request-actions';
+          const accept = document.createElement('button'); accept.type = 'button'; accept.textContent = 'Accept'; accept.className = 'primary';
+          const reject = document.createElement('button'); reject.type = 'button'; reject.textContent = 'Decline'; reject.className = 'secondary';
+          accept.addEventListener('click', () => respondToFollowRequest(request.id, 'accepted', accept, reject));
+          reject.addEventListener('click', () => respondToFollowRequest(request.id, 'rejected', accept, reject));
+          actions.append(accept, reject); row.append(copy, actions); requestsBox.appendChild(row);
+        }
+      }
+      notificationsBox.replaceChildren();
+      if (!notifications?.length) {
+        const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'No notifications yet.'; notificationsBox.appendChild(empty);
+      } else {
+        notifications.forEach(notification => {
+          const row = document.createElement('div'); row.className = 'abarox-notification-row' + (notification.is_read ? '' : ' unread');
+          const copy = document.createElement('div'); copy.className = 'abarox-notification-copy';
+          const message = document.createElement('b'); message.textContent = notification.message || notification.type.replaceAll('_', ' ');
+          const date = document.createElement('small'); date.textContent = new Date(notification.created_at).toLocaleString();
+          copy.append(message, date); row.appendChild(copy); notificationsBox.appendChild(row);
+          if (!notification.is_read) yunexSupabase.from('notifications').update({ is_read: true }).eq('id', notification.id).then(({ error }) => { if (error) console.warn('Could not mark notification read:', error.message); });
+        });
+      }
+      const indicator = notificationsButton?.querySelector('.notification-indicator');
+      if (indicator) indicator.hidden = !(notifications || []).some(item => !item.is_read);
+    } catch (error) {
+      requestsBox.textContent = 'Follow requests load nahi hue: ' + error.message;
+      notificationsBox.textContent = 'Notifications load nahi hue.';
+    }
+  }
+
+  async function respondToFollowRequest(requestId, status, acceptButton, rejectButton) {
+    acceptButton.disabled = true; rejectButton.disabled = true;
+    try {
+      const { error } = await yunexSupabase.from('follow_requests').update({ status })
+        .eq('id', requestId).eq('status', 'pending');
+      if (error) throw error;
+      await loadNotificationsCenter();
+    } catch (error) {
+      alert('Follow request update nahi hui: ' + error.message);
+      acceptButton.disabled = false; rejectButton.disabled = false;
+    }
+  }
+  if (notificationsButton) notificationsButton.addEventListener('click', loadNotificationsCenter);
   const editFounderButton = document.getElementById('editFounderProfile');
   if (editFounderButton) editFounderButton.addEventListener('click', () => {
     document.getElementById('editFounderName').value = document.getElementById('founderName')?.textContent || '';
@@ -1131,7 +1357,7 @@
     if(alerts)alerts.checked=!!founderDates.birthdayAlerts;
     let privacy={};
     try { privacy=JSON.parse(localStorage.getItem(accountSettingsKey('privacy'))||'{}'); } catch (_) {}
-    if(privateToggle)privateToggle.checked=!!privacy.isPrivate;
+    if(privateToggle)privateToggle.checked=currentProfileAuthUser ? currentAccountIsPrivate : !!privacy.isPrivate;
     if(tagToggle)tagToggle.checked=privacy.manualTagApproval!==false;
     renderSpecialDays();
     if(founderDatesOverlay){showSettingsPage('main');founderDatesOverlay.hidden=false;}
@@ -1173,7 +1399,7 @@
     document.getElementById('specialDayDate').value='';
     renderSpecialDays();
   });
-  function saveFounderSettings() {
+  async function saveFounderSettings() {
     founderDates.birthday=document.getElementById('founderBirthday').value;
     founderDates.birthdayAlerts=document.getElementById('founderBirthdayAlerts').checked;
     const privacy={
@@ -1181,13 +1407,21 @@
       manualTagApproval:document.getElementById('manualTagApproval').checked
     };
     try {
+      if (!yunexSupabase) throw new Error('Supabase connection available nahi hai.');
+      const { data: sessionData, error: sessionError } = await yunexSupabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData?.session?.user;
+      if (!user) throw new Error('Privacy setting save karne ke liye login karein.');
+      const { error } = await yunexSupabase.from('profiles')
+        .update({ is_private: privacy.isPrivate }).eq('id', user.id);
+      if (error) throw error;
+      currentAccountIsPrivate = privacy.isPrivate;
       localStorage.setItem(accountSettingsKey('dates'),JSON.stringify(founderDates));
       localStorage.setItem(accountSettingsKey('privacy'),JSON.stringify(privacy));
-    } catch (_) {
-      alert('Profile settings save nahi ho paayi. Browser storage available nahi hai.');
+    } catch (error) {
+      alert('Settings save nahi hui: ' + error.message);
       return;
     }
-    // Successful saves stay silent. Keep the current layer open so the user can continue.
     showSettingsPage('main');
   }
   document.querySelectorAll('#founderDatesOverlay .settings-save').forEach(button => button.addEventListener('click', saveFounderSettings));
