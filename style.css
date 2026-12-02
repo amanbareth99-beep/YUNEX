@@ -958,3 +958,9 @@ body[data-theme="light"] .chat-options-panel,body[data-theme="light"] .chat-atta
 #chatForm .emoji-button,
 #chatForm button[aria-label*='emoji' i],
 #chatForm button[title*='emoji' i]{display:none!important}
+
+/* ABAROX live chat presence and real message receipts */
+.chat-person .chat-online-status.is-offline{color:#9aa6b5}
+.chat-online-status.is-offline .online-dot{background:#8994a3;box-shadow:none}
+.message-status{color:#9aa6b5;font-weight:700;letter-spacing:-1px}
+.message-status.is-seen{color:#2196f3}
