@@ -1629,7 +1629,6 @@
   const chatInput = document.getElementById('chatInput');
   const presenceStatus = document.getElementById('chatPresenceStatus');
   const presenceText = document.getElementById('chatPresenceText');
-  const deleteChatButton = document.getElementById('deleteChatButton');
   const chatGalleryInput=document.getElementById('chatGalleryInput');const chatCameraInput=document.getElementById('chatCameraInput');
   function handleChatMediaInput(input){const file=input.files&&input.files[0];if(!file||!chatMessages)return;const bubble=document.createElement('div');bubble.className='chat-bubble sent attachment-bubble';if(file.type.startsWith('image/')){const img=document.createElement('img');img.alt=file.name||'Photo attachment';img.src=URL.createObjectURL(file);bubble.appendChild(img);}else if(file.type.startsWith('video/')){const video=document.createElement('video');video.controls=true;video.src=URL.createObjectURL(file);bubble.appendChild(video);}else bubble.textContent=file.name;addMessageMetaSafe(bubble);chatMessages.appendChild(bubble);chatMessages.scrollTop=chatMessages.scrollHeight;input.value='';if(chatInput)chatInput.focus({preventScroll:true});}
   if(chatGalleryInput)chatGalleryInput.addEventListener('change',()=>handleChatMediaInput(chatGalleryInput));if(chatCameraInput)chatCameraInput.addEventListener('change',()=>handleChatMediaInput(chatCameraInput));
@@ -1641,16 +1640,6 @@
     presenceStatus.setAttribute('aria-label', isTyping ? 'Typing' : 'Online');
   }
 
-  if (deleteChatButton) deleteChatButton.addEventListener('click', () => {
-    if (!chatMessages || !window.confirm('Delete all messages in this chat?')) return;
-    chatMessages.replaceChildren();
-    const empty = document.createElement('div');
-    empty.className = 'chat-empty-state';
-    empty.textContent = 'This chat is empty.';
-    chatMessages.appendChild(empty);
-    setChatPresence(false);
-    if (chatInput) chatInput.focus({ preventScroll: true });
-  });
 
   function addMessageMetaSafe(bubble) {
     const meta = document.createElement('div'); meta.className = 'message-meta sent-meta';

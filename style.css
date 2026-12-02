@@ -950,3 +950,11 @@ body[data-theme="light"] .chat-options-panel,body[data-theme="light"] .chat-atta
 .chat-compose .chat-emoji-button{display:none!important}
 
 .founder-badge[hidden],#demoProfile .founder-badge[hidden]{display:none!important}
+
+/* Temporarily hide the Chat header delete control and bottom compose emoji control. */
+#chat .chat-tools .delete-chat-tool,
+#chatForm .chat-emoji-button,
+#chatForm [data-emoji-button],
+#chatForm .emoji-button,
+#chatForm button[aria-label*='emoji' i],
+#chatForm button[title*='emoji' i]{display:none!important}
