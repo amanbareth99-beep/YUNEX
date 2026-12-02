@@ -342,7 +342,6 @@
     }
     const reactionButton = event.target.closest('[data-reaction]');
     if (reactionButton) { appendAnimatedReaction(reactionButton.dataset.reaction, reactionButton.innerText.trim(), reactionButton.querySelector('span')?.textContent || 'Reaction'); document.getElementById('reactionTray').hidden = true; return; }
-    if (event.target.closest('#reactionToggle')) { const tray = document.getElementById('reactionTray'); tray.hidden = !tray.hidden; return; }
     if(event.target.closest('#openChatList')){renderChatList();const overlay=document.getElementById('chatListOverlay');overlay.hidden=false;const search=document.getElementById('chatListSearch');search.value='';const hint=document.getElementById('chatListHint');if(hint)hint.textContent='Your ABAROX conversations appear here.';return;}
     if(event.target.closest('#closeChatList')){document.getElementById('chatListOverlay').hidden=true;return;}
     const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};document.getElementById('chatListOverlay').hidden=true;openSupabaseChat(user).then(opened=>{if(opened)navigate('chat');});return;}
@@ -1149,12 +1148,7 @@
     box.append(visual, caption); addMessageMetaSafe(box);
     const messages = document.getElementById('chatMessages'); messages.appendChild(box); messages.scrollTop = messages.scrollHeight;
   }
-  // Reactions launcher is added beside the existing chat input without disturbing send/gallery behavior.
-  const chatFormForReaction = document.getElementById('chatForm');
-  if (chatFormForReaction && !document.getElementById('reactionToggle')) {
-    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.id = 'reactionToggle'; toggle.className = 'chat-reaction-toggle'; toggle.setAttribute('aria-label','Open animated reactions'); toggle.textContent = '☺';
-    chatFormForReaction.insertBefore(toggle, chatFormForReaction.firstChild);
-  }
+  // Animated reaction launcher is temporarily disabled; no emoji button is injected into the composer.
 
   // Chat status preview: all delivery/read states below are simulated locally.
   // Real Sent/Delivered/Seen receipts require authenticated Supabase messaging.
