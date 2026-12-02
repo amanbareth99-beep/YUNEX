@@ -221,8 +221,6 @@
     if(event.target.closest('#chatAttachButton')){document.getElementById('chatAttachOverlay').hidden=false;return;}
     if(event.target.closest('#closeChatAttach')){document.getElementById('chatAttachOverlay').hidden=true;return;}
     const attachChoice=event.target.closest('[data-attach]');if(attachChoice){document.getElementById('chatAttachOverlay').hidden=true;const mode=attachChoice.dataset.attach;if(mode==='gallery')document.getElementById('chatGalleryInput').click();if(mode==='camera')document.getElementById('chatCameraInput').click();if(mode==='music'){const input=document.createElement('input');input.type='file';input.accept='audio/*';input.onchange=()=>{const f=input.files[0];if(f){const bubble=document.createElement('div');bubble.className='chat-bubble sent attachment-bubble';const audio=document.createElement('audio');audio.controls=true;audio.src=URL.createObjectURL(f);bubble.appendChild(audio);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);}};input.click();}if(mode==='location'){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{const bubble=document.createElement('div');bubble.className='chat-bubble sent';bubble.textContent='📍 Location: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);},()=>alert('Location permission denied or unavailable.'));else alert('Location is not supported on this device.');}return;}
-    if(event.target.closest('#chatEmojiButton')){const panel=document.getElementById('chatEmojiPanel');panel.hidden=!panel.hidden;return;}
-    const emojiButton=event.target.closest('#chatEmojiPanel button');if(emojiButton){const input=document.getElementById('chatInput');input.value+=emojiButton.textContent;input.focus();return;}
     if (event.target.closest('#gamesButton')) { document.getElementById('gamesOverlay').hidden = false; return; }
     if (event.target.closest('#closeGames')) { document.getElementById('gamesOverlay').hidden = true; return; }
     const gameChoice = event.target.closest('.game-choice');
@@ -917,7 +915,7 @@
       avatarEl.textContent = name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
       renderProfileAvatar(avatarEl, `user:${profile.profile_id}`, name.slice(0, 1).toUpperCase());
     }
-    if (founderBadge) founderBadge.hidden = profile.profile_id !== FOUNDER_AUTH_ID;
+    if (founderBadge) founderBadge.hidden = !(profile.profile_id === FOUNDER_AUTH_ID && (!profile.abarox_id || profile.abarox_id === 'ABX-000001'));
     if (messageButton) messageButton.hidden = false;
     setDemoProfileStats(profile);
 
