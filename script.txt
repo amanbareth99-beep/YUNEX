@@ -18,6 +18,8 @@
   let activeChatProfileId = null;
   let activeChatConversationId = null;
   let activeChatRealtimeChannel = null;
+  let activeChatPresenceChannel = null;
+  let chatTypingTimer = null;
   let activeDemoUser = { name: 'Riya Creates', handle: '@riya_demo' };
   const chatLockStorageKey='abaroxChatLocksPreview';const chatHistoryStorageKey='abaroxRecentChatsPreview';
   const sampleChatUsers=[{name:'Riya Creates',handle:'@riya_demo',avatar:'RC',last:'Welcome to ABAROX 👋'},{name:'Arjun Singh',handle:'@arjun_demo',avatar:'AS',last:'Keep creating. 🚀'}];
@@ -104,24 +106,56 @@
     }
     refreshAllProfileAvatars();updateChatLockMenu();
     await loadSupabaseMessages(conversation.id,viewer.id,false);
+    await markIncomingMessagesDelivered(conversation.id);
     await subscribeToSupabaseMessages(conversation.id,viewer.id);
+    subscribeToChatPresence(conversation.id,viewer.id,profile.id);
     // Catch messages sent in the small interval between the first read and subscription.
     await loadSupabaseMessages(conversation.id,viewer.id,true);
+    window.setTimeout(()=>markIncomingMessagesSeen(conversation.id),450);
     return true;
+  }
+  function messageReceiptText(message){
+    if(!message || !currentProfileAuthUser || message.sender_id!==currentProfileAuthUser.id)return '';
+    if(message.read_at)return '✓✓';
+    if(message.delivered_at)return '✓✓';
+    return '✓';
+  }
+  function updateMessageReceipt(message){
+    if(!message?.id)return;
+    const bubble=document.querySelector('#chatMessages [data-message-id="'+message.id+'"]');
+    if(!bubble)return;
+    let status=bubble.querySelector('.message-status');
+    if(!status){status=document.createElement('span');status.className='message-status';bubble.querySelector('.message-meta')?.appendChild(status);}
+    status.textContent=messageReceiptText(message);
+    status.classList.toggle('is-seen',!!message.read_at);
+    status.setAttribute('aria-label',message.read_at?'Seen':message.delivered_at?'Delivered':'Sent');
+  }
+  async function markIncomingMessagesDelivered(conversationId){
+    if(!yunexSupabase||!conversationId)return;
+    const {error}=await yunexSupabase.rpc('mark_chat_messages_delivered',{p_conversation_id:conversationId});
+    if(error)console.warn('Could not mark messages delivered:',error.message);
+  }
+  async function markIncomingMessagesSeen(conversationId){
+    if(!yunexSupabase||!conversationId||currentView!=='chat'||document.visibilityState!=='visible')return;
+    const {error}=await yunexSupabase.rpc('mark_chat_messages_seen',{p_conversation_id:conversationId});
+    if(error)console.warn('Could not mark messages seen:',error.message);
   }
   function renderSupabaseMessage(message,viewerId){
     const box=document.getElementById('chatMessages');if(!box||!message)return;
-    if(box.querySelector(`[data-message-id="${message.id}"]`))return;
+    const existing=box.querySelector(`[data-message-id="${message.id}"]`);
+    if(existing){updateMessageReceipt(message);return;}
     const empty=box.querySelector('.chat-empty-state');if(empty)empty.remove();
     const bubble=document.createElement('div');const sent=message.sender_id===viewerId;bubble.className='chat-bubble '+(sent?'sent':'received');bubble.dataset.messageId=message.id;
     const body=document.createElement('div');body.textContent=message.deleted_at?'This message was deleted':message.body||'';bubble.appendChild(body);
-    const meta=document.createElement('div');meta.className='message-meta'+(sent?' sent-meta':'');const time=document.createElement('time');time.textContent=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit'}).format(new Date(message.created_at));meta.appendChild(time);bubble.appendChild(meta);box.appendChild(bubble);box.scrollTop=box.scrollHeight;
+    const meta=document.createElement('div');meta.className='message-meta'+(sent?' sent-meta':'');const time=document.createElement('time');time.textContent=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit'}).format(new Date(message.created_at));meta.appendChild(time);
+    if(sent){const status=document.createElement('span');status.className='message-status';meta.appendChild(status);}
+    bubble.appendChild(meta);box.appendChild(bubble);updateMessageReceipt(message);box.scrollTop=box.scrollHeight;
   }
   async function loadSupabaseMessages(conversationId,viewerId,append=false){
     const box=document.getElementById('chatMessages');if(!box)return;
     if(!append)box.replaceChildren();
     const {data,error}=await yunexSupabase.from('chat_messages')
-      .select('id,sender_id,body,created_at,deleted_at').eq('conversation_id',conversationId)
+      .select('id,sender_id,body,created_at,deleted_at,delivered_at,read_at').eq('conversation_id',conversationId)
       .order('created_at',{ascending:true}).limit(300);
     if(error){console.warn('Could not load chat messages:',error.message);if(!append)showChatMessageError('Messages load nahi hue: '+error.message);return;}
     if(!append)box.replaceChildren();
@@ -139,16 +173,40 @@
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
           const empty=document.querySelector('#chatMessages .chat-empty-state');if(empty)empty.remove();
           renderSupabaseMessage(payload.new,viewerId);
+          if(payload.new.sender_id!==viewerId){markIncomingMessagesDelivered(conversationId);if(currentView==='chat'&&document.visibilityState==='visible')markIncomingMessagesSeen(conversationId);}
         })
         .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
           const bubble=document.querySelector('#chatMessages [data-message-id="'+payload.new.id+'"]');
           if(bubble&&payload.new.deleted_at){const body=bubble.firstElementChild;if(body)body.textContent='This message was deleted';}
+          updateMessageReceipt(payload.new);
         })
         .subscribe(status=>{
           if(status==='SUBSCRIBED')finish(true);
           else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){console.warn('Chat realtime subscription status:',status);finish(false);}
         });
     });
+  }
+  function refreshChatPresence(){
+    if(!activeChatPresenceChannel||!activeChatProfileId){setChatPresence(false,false);return;}
+    const state=activeChatPresenceChannel.presenceState();const peers=state[activeChatProfileId]||[];
+    const online=peers.length>0;const typing=peers.some(peer=>peer.typing===true);
+    setChatPresence(typing,online);
+  }
+  function subscribeToChatPresence(_conversationId,viewerId,_otherUserId){
+    if(!yunexSupabase||!viewerId)return;
+    if(activeChatPresenceChannel){refreshChatPresence();return;}
+    setChatPresence(false,false);
+    const channel=yunexSupabase.channel('abarox-global-presence',{config:{presence:{key:viewerId}}});
+    channel.on('presence',{event:'sync'},refreshChatPresence)
+      .on('presence',{event:'join'},refreshChatPresence)
+      .on('presence',{event:'leave'},refreshChatPresence)
+      .subscribe(async status=>{
+        if(status==='SUBSCRIBED'){
+          try{await channel.track({user_id:viewerId,typing:false,online_at:new Date().toISOString()});}catch(error){console.warn('Presence track failed:',error?.message||error);}
+          refreshChatPresence();
+        }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){setChatPresence(false,false);console.warn('Presence channel status:',status);}
+      });
+    activeChatPresenceChannel=channel;
   }
   function showChatMessageError(message){const box=document.getElementById('chatMessages');if(!box)return;box.replaceChildren();const error=document.createElement('div');error.className='chat-empty-state';error.textContent=message;box.appendChild(error);}
   async function hashChatCode(code){if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');}return 'demo:'+code;}
@@ -187,9 +245,10 @@
 
   function renderView(id) {
     if (!document.getElementById(id)) id = 'feed';
-    if (id !== 'chat' && activeChatRealtimeChannel && yunexSupabase) {
-      yunexSupabase.removeChannel(activeChatRealtimeChannel);
-      activeChatRealtimeChannel = null;
+    if (id !== 'chat' && yunexSupabase) {
+      if(activeChatRealtimeChannel){yunexSupabase.removeChannel(activeChatRealtimeChannel);activeChatRealtimeChannel=null;}
+      clearTimeout(chatTypingTimer);
+      publishChatTyping(false);
     }
     currentView = id;
     if (id !== 'chat') chatKeyboardHistoryEntry = false;
@@ -702,9 +761,11 @@
   function renderAuthSession(user) {
     window.__abaroxCurrentUserId = user?.id || null;
     currentProfileAuthUser = user || null;
+    if (user && yunexSupabase) subscribeToChatPresence('global',user.id,activeChatProfileId);
     if (!user) {
       if (activeChatRealtimeChannel && yunexSupabase) yunexSupabase.removeChannel(activeChatRealtimeChannel);
-      activeChatRealtimeChannel = null; activeChatConversationId = null; activeChatProfileId = null;
+      if (activeChatPresenceChannel && yunexSupabase) yunexSupabase.removeChannel(activeChatPresenceChannel);
+      activeChatRealtimeChannel = null; activeChatPresenceChannel=null; activeChatConversationId = null; activeChatProfileId = null;
     }
     loadThemeForAccount(window.__abaroxCurrentUserId);
     if (typeof loadAccountSettings === 'function') loadAccountSettings();
@@ -1627,12 +1688,30 @@
   function handleChatMediaInput(input){const file=input.files&&input.files[0];if(!file||!chatMessages)return;const bubble=document.createElement('div');bubble.className='chat-bubble sent attachment-bubble';if(file.type.startsWith('image/')){const img=document.createElement('img');img.alt=file.name||'Photo attachment';img.src=URL.createObjectURL(file);bubble.appendChild(img);}else if(file.type.startsWith('video/')){const video=document.createElement('video');video.controls=true;video.src=URL.createObjectURL(file);bubble.appendChild(video);}else bubble.textContent=file.name;addMessageMetaSafe(bubble);chatMessages.appendChild(bubble);chatMessages.scrollTop=chatMessages.scrollHeight;input.value='';if(chatInput)chatInput.focus({preventScroll:true});}
   if(chatGalleryInput)chatGalleryInput.addEventListener('change',()=>handleChatMediaInput(chatGalleryInput));if(chatCameraInput)chatCameraInput.addEventListener('change',()=>handleChatMediaInput(chatCameraInput));
 
-  function setChatPresence(isTyping) {
+  function setChatPresence(isTyping,isOnline=true) {
     if (!presenceStatus || !presenceText) return;
-    presenceText.textContent = isTyping ? 'Typing…' : 'Online';
-    presenceStatus.classList.toggle('is-typing', !!isTyping);
-    presenceStatus.setAttribute('aria-label', isTyping ? 'Typing' : 'Online');
+    const label=isTyping?'Typing…':(isOnline?'Online':'Offline');
+    presenceText.textContent=label;
+    presenceStatus.classList.toggle('is-typing',!!isTyping);
+    presenceStatus.classList.toggle('is-offline',!isOnline&&!isTyping);
+    presenceStatus.setAttribute('aria-label',label);
   }
+  async function publishChatTyping(isTyping){
+    if(!activeChatPresenceChannel||!currentProfileAuthUser?.id)return;
+    try{await activeChatPresenceChannel.track({user_id:currentProfileAuthUser.id,typing:!!isTyping,online_at:new Date().toISOString()});}catch(error){console.warn('Typing presence update failed:',error?.message||error);}
+  }
+  if(chatInput){
+    chatInput.addEventListener('input',()=>{
+      publishChatTyping(true);
+      clearTimeout(chatTypingTimer);
+      chatTypingTimer=window.setTimeout(()=>publishChatTyping(false),1400);
+    });
+    chatInput.addEventListener('blur',()=>{clearTimeout(chatTypingTimer);publishChatTyping(false);});
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&activeChatConversationId&&currentView==='chat')markIncomingMessagesSeen(activeChatConversationId);
+    else if(document.visibilityState==='hidden')publishChatTyping(false);
+  });
 
 
   function addMessageMetaSafe(bubble) {
@@ -1800,7 +1879,7 @@
     try {
       const {data,error}=await yunexSupabase.from('chat_messages')
         .insert({conversation_id:activeChatConversationId,sender_id:currentProfileAuthUser.id,body:value})
-        .select('id,sender_id,body,created_at,deleted_at').single();
+        .select('id,sender_id,body,created_at,deleted_at,delivered_at,read_at').single();
       if(error)throw error;
       renderSupabaseMessage(data,currentProfileAuthUser.id);
       if (isKissTrigger(value)) requestAnimationFrame(playKissGif);
