@@ -402,6 +402,35 @@
     }
   }
 
+  async function refreshCurrentProfileFollowCounts(user) {
+    const stats = document.querySelectorAll('#profile .founder-stats b');
+    if (!stats.length) return;
+    if (!user || !yunexSupabase) {
+      if (stats[1]) stats[1].textContent = '0';
+      if (stats[2]) stats[2].textContent = '0';
+      return;
+    }
+
+    try {
+      const [followersResult, followingResult] = await Promise.all([
+        yunexSupabase.from('follows')
+          .select('follower_id', { count: 'exact', head: true })
+          .eq('following_id', user.id),
+        yunexSupabase.from('follows')
+          .select('following_id', { count: 'exact', head: true })
+          .eq('follower_id', user.id)
+      ]);
+
+      if (followersResult.error) throw followersResult.error;
+      if (followingResult.error) throw followingResult.error;
+      if (stats[1]) stats[1].textContent = String(followersResult.count ?? 0);
+      if (stats[2]) stats[2].textContent = String(followingResult.count ?? 0);
+    } catch (error) {
+      // Keep the existing profile usable if count visibility is restricted.
+      console.warn('Could not load profile follow counts:', error.message);
+    }
+  }
+
   async function loadCurrentAccountProfile(user) {
     currentProfileAuthUser = user || null;
     const nameEl = document.getElementById('founderName');
@@ -416,6 +445,7 @@
     const photo = document.getElementById('founderPhoto');
 
     if (!user) {
+      refreshCurrentProfileFollowCounts(null);
       currentAccountIsPrivate = false;
       if (nameEl) nameEl.textContent = 'Login to view your profile';
       if (handleEl) handleEl.textContent = '';
@@ -504,6 +534,7 @@
       }
       const title = document.querySelector('#profile .founder-notice');
       if (title) title.hidden = true;
+      await refreshCurrentProfileFollowCounts(user);
       if (isFounder) {
         founderProfile = { name: fullName, handle: '@' + username.replace(/^@/, ''), bio };
         try { localStorage.setItem('yunexFounderProfile', JSON.stringify(founderProfile)); } catch (_) {}
