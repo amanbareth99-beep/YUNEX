@@ -46,7 +46,7 @@ main{width:min(720px,100% - 28px);margin:28px auto 90px}.welcome{padding:30px;di
 /* Message status preview */
 .message-meta{display:flex;gap:8px;align-items:center;justify-content:flex-start;margin-top:5px;font-size:10px;color:#9aabc2;line-height:1.2}
 .message-meta.sent-meta{justify-content:flex-end}
-.message-status{color:#9aabc2;font-weight:700;letter-spacing:-1px}.message-status.is-seen{color:#2196f3}
+.message-status{color:#8fc8ff;font-weight:700}
 .typing-indicator{width:max-content;max-width:100%;margin:0 0 8px 4px;padding:8px 11px;border:1px solid #203653;border-radius:12px;background:#101b2d;color:#a9bad0;font-size:12px}
 .typing-indicator span{display:inline-block;width:5px;height:5px;margin-right:3px;border-radius:50%;background:#55b7ff;vertical-align:middle;animation:yunexTyping 1s infinite ease-in-out}
 .typing-indicator span:nth-child(2){animation-delay:.15s}
@@ -307,7 +307,7 @@ body.founder-account-open .founder-profile-top{margin-top:0!important;min-height
 .profile-nav-tab span{display:inline!important}
 
 /* Header presence swaps Online/Typing in one fixed position; no chat bubble. */
-.chat-person .chat-online-status.is-offline{color:#91a0b5}.chat-online-status.is-offline .online-dot{background:#7d8999;box-shadow:none}.chat-person .chat-online-status.is-typing{color:#65baff}
+.chat-person .chat-online-status.is-typing{color:#65baff}
 .chat-online-status.is-typing .online-dot{background:#55b7ff;box-shadow:0 0 8px #55b7ff88;animation:yunexTyping 1s infinite ease-in-out}
 .delete-chat-tool{border-color:#6b4050;background:linear-gradient(145deg,#46202d,#1b1420)}
 .delete-chat-tool svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -813,7 +813,7 @@ body[data-theme="light"] .founder-photo-lightbox{background:#f1f6fcf2}
 body[data-theme="light"] .founder-photo-lightbox span{color:#526981}
 body[data-theme="light"] .chat-bubble{box-shadow:0 2px 8px #183a5d0b}
 body[data-theme="light"] .message-meta{color:#60758c}
-body[data-theme="light"] .message-status{color:#60758c}body[data-theme="light"] .message-status.is-seen{color:#177bd4}
+body[data-theme="light"] .message-status{color:#177bd4}
 body[data-theme="light"] .post-art{color:#fff}
 body[data-theme="light"] .upload-box{background:#f4f9ff!important;color:#24445f!important}
 body[data-theme="light"] .upload-box small{color:#61778d}
