@@ -12,6 +12,8 @@
   // report transient offsetTop changes that make a dock visibly jump.
 
   let currentView = 'feed';
+  // Initialize the Supabase client binding before the first renderView() call.
+  let yunexSupabase = null;
   let currentProfileAuthUser = null;
   let currentAccountIsPrivate = false;
   let activeSearchedProfile = null;
@@ -526,7 +528,6 @@
   const loginModeButton = document.getElementById('showLoginMode');
   const authSessionPanel = document.getElementById('authSessionPanel');
   const authSessionText = document.getElementById('authSessionText');
-  let yunexSupabase = null;
   let authActionBusy = false;
 
   try {
