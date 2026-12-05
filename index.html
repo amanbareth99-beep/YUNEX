@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20261129-kissgif1">
+  <link rel="stylesheet" href="style.css?v=20261205-chatnick1">
 </head>
 <body>
   <header class="topbar">
@@ -173,10 +173,10 @@
     <section id="chat" class="view chat-screen" aria-label="Chat">
       <div class="chat-shell">
         <header class="chat-top-fixed">
-          <div class="chat-heading">
+          <button class="chat-heading chat-profile-button" id="chatProfileButton" type="button" aria-label="Set a private nickname for this person" title="Profile and nickname">
             <div class="founder-avatar small-avatar" id="chatAvatar" data-profile-avatar="user:@riya_demo">R</div>
-            <div class="chat-person"><b id="chatName">Riya Creates</b><small class="chat-online-status" id="chatPresenceStatus"><span class="online-dot" aria-hidden="true"></span><span id="chatPresenceText">Online</span></small></div>
-          </div>
+            <div class="chat-person"><b id="chatName">Riya Creates</b><small class="chat-original-name" id="chatOriginalName" hidden></small><small class="chat-online-status" id="chatPresenceStatus"><span class="online-dot" aria-hidden="true"></span><span id="chatPresenceText">Online</span></small></div>
+          </button>
           <div class="chat-tools">
             <button class="chat-tool hug-tool" id="hugButton" type="button" aria-label="Send a hug" title="Send a hug">
               <svg viewBox="0 0 48 48" role="img" aria-hidden="true" class="hug-heart-icon"><path d="M24 40S5.5 29.2 5.5 16.8C5.5 7.5 17.2 4.1 24 13c6.8-8.9 18.5-5.5 18.5 3.8C42.5 29.2 24 40 24 40Z"/></svg>
@@ -188,6 +188,7 @@
         <div class="reaction-tray" id="reactionTray" hidden aria-label="Animated chat reactions"><button type="button" data-reaction="kiss">💋<span>Kiss</span></button><button type="button" data-reaction="love">💗<span>Love You</span></button><button type="button" data-reaction="miss">💔<span>Miss You</span></button><button type="button" data-reaction="laugh">😂<span>Laugh</span></button><button type="button" data-reaction="cry">😭<span>Cry</span></button><button type="button" data-reaction="horror">👻<span>Horror</span></button></div><form id="chatForm" class="chat-compose"><div class="chat-message-field"><input id="chatInput" autocomplete="off" placeholder="Write a message…" aria-label="Write a message"><button class="chat-gallery-button" id="chatAttachButton" type="button" aria-label="Add attachment" title="Add attachment">＋</button><button class="chat-send-arrow" type="submit" aria-label="Send message" title="Send">➤</button></div><input id="chatGalleryInput" type="file" accept="image/*,video/*" hidden><input id="chatCameraInput" type="file" accept="image/*" capture="environment" hidden></form>
       </div>
     </section>
+    <div class="chat-nickname-overlay" id="chatNicknameOverlay" hidden><section class="chat-nickname-panel" role="dialog" aria-modal="true" aria-labelledby="chatNicknameTitle"><header><h2 id="chatNicknameTitle">Set Nickname</h2><button type="button" id="closeChatNickname" aria-label="Close">×</button></header><p>Ye nickname sirf aapko dikhega. Dusre user ko unka original profile name hi dikhega.</p><label for="chatNicknameInput">Nickname</label><input id="chatNicknameInput" type="text" maxlength="30" autocomplete="off" placeholder="E.g. My Sunshine ❤️"><div class="chat-nickname-actions"><button type="button" id="removeChatNickname" class="secondary" hidden>Remove</button><button type="button" id="saveChatNickname" class="primary">Save Nickname</button></div></section></div>
     <div class="chat-options-overlay" id="chatOptionsOverlay" hidden><div class="chat-options-panel" role="dialog" aria-modal="true" aria-label="Chat options"><button type="button" data-chat-option="lock" id="chatLockOption">🔒 Chat Lock</button><button type="button" data-chat-option="theme">Theme Change</button><button type="button" data-chat-option="clear">Clear Chat</button><button type="button" data-chat-option="block">Block</button><button type="button" id="closeChatOptions">Cancel</button></div></div>
     <div class="chat-attach-overlay" id="chatAttachOverlay" hidden><div class="chat-attach-panel" role="dialog" aria-label="Add attachment"><button type="button" data-attach="gallery">🖼️ Gallery</button><button type="button" data-attach="camera">📷 Camera</button><button type="button" data-attach="music">🎵 Music</button><button type="button" data-attach="location">📍 Location</button><button type="button" id="closeChatAttach">Cancel</button></div></div>
     <div class="chat-list-overlay" id="chatListOverlay" hidden><section class="chat-list-panel" role="dialog" aria-modal="true" aria-labelledby="chatListTitle"><header class="chat-list-header"><h2 id="chatListTitle">Chats</h2><button type="button" id="closeChatList" aria-label="Close chats">×</button></header><input id="chatListSearch" class="chat-list-search" type="search" autocomplete="off" placeholder="Search name or enter lock code…" aria-label="Search chats or lock code"><p class="chat-list-hint" id="chatListHint">Preview only: chat lock is stored on this device. Secure backend lock will be required before launch.</p><div id="chatListResults" class="chat-list-results"></div></section></div>
@@ -246,6 +247,6 @@
   <footer>© 2026 ABAROX <span>Built to create something bigger.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js?v=20261201-follow-request1"></script>
+  <script src="script.js?v=20261205-chatnick1"></script>
 </body>
 </html>

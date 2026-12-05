@@ -24,13 +24,65 @@
   let activePresenceUserId = null;
   let activePresenceTargetUserId = null;
   let activeDemoUser = { name: 'Riya Creates', handle: '@riya_demo' };
+  let activeChatMessagesForMilestones = [];
+  let chatMilestoneTimer = null;
+  const chatSessionGapMs = 15 * 60 * 1000;
+  const chatNicknameStorageKey = 'abaroxPrivateChatNicknamesV1';
   const chatLockStorageKey='abaroxChatLocksPreview';const chatHistoryStorageKey='abaroxRecentChatsPreview';
   const sampleChatUsers=[{name:'Riya Creates',handle:'@riya_demo',avatar:'RC',last:'Welcome to ABAROX 👋'},{name:'Arjun Singh',handle:'@arjun_demo',avatar:'AS',last:'Keep creating. 🚀'}];
   function readChatLocks(){try{return JSON.parse(localStorage.getItem(chatLockStorageKey)||'{}')}catch(_){return {}}}
   function readRecentChats(){try{return JSON.parse(localStorage.getItem(chatHistoryStorageKey)||'[]')}catch(_){return []}}
   function saveRecentChat(user){const list=readRecentChats().filter(x=>x.handle!==user.handle);list.unshift({name:user.name,handle:user.handle,last:'Chat opened'});try{localStorage.setItem(chatHistoryStorageKey,JSON.stringify(list.slice(0,30)))}catch(_){}}
   function chatUserKey(user){return user.handle||user.name}
-  function setActiveChat(user){activeDemoUser={name:user.name||'ABAROX User',handle:user.handle||'@creator_demo'};const name=document.getElementById('chatName');if(name)name.textContent=activeDemoUser.name;const typingName=document.getElementById('typingName');if(typingName)typingName.textContent=activeDemoUser.name.split(/\s+/)[0];const avatar=document.getElementById('chatAvatar');if(avatar){avatar.dataset.profileAvatar='user:'+activeDemoUser.handle;avatar.textContent=activeDemoUser.name[0].toUpperCase();}refreshAllProfileAvatars();saveRecentChat(activeDemoUser);updateChatLockMenu();}
+  function readChatNicknames(){try{return JSON.parse(localStorage.getItem(chatNicknameStorageKey)||'{}')}catch(_){return {}}}
+  function chatNicknameKey(){return currentProfileAuthUser?.id&&activeChatProfileId?`${currentProfileAuthUser.id}:${activeChatProfileId}`:''}
+  function getLocalChatNickname(){const key=chatNicknameKey();return key?String(readChatNicknames()[key]||'').trim():''}
+  function saveLocalChatNickname(value){const key=chatNicknameKey();if(!key)return;const all=readChatNicknames();if(value)all[key]=value;else delete all[key];try{localStorage.setItem(chatNicknameStorageKey,JSON.stringify(all))}catch(_){}}
+  function updateChatHeaderIdentity(){
+    const title=document.getElementById('chatName');
+    const original=document.getElementById('chatOriginalName');
+    const nickname=getLocalChatNickname();
+    const realName=activeDemoUser.name||'ABAROX User';
+    if(title)title.textContent=nickname||realName;
+    if(original){original.textContent=realName;original.hidden=!nickname;}
+    const typingName=document.getElementById('typingName');if(typingName)typingName.textContent=realName.split(/\s+/)[0];
+  }
+  function openChatNicknameEditor(){
+    if(!activeChatProfileId||!currentProfileAuthUser?.id){alert('Nickname set karne ke liye pehle kisi real ABAROX chat ko kholen.');return;}
+    const overlay=document.getElementById('chatNicknameOverlay');const input=document.getElementById('chatNicknameInput');const remove=document.getElementById('removeChatNickname');
+    if(!overlay||!input)return;
+    input.value=getLocalChatNickname();if(remove)remove.hidden=!input.value;overlay.hidden=false;window.setTimeout(()=>input.focus(),80);
+  }
+  function startChatMilestoneClock(){if(chatMilestoneTimer)clearInterval(chatMilestoneTimer);chatMilestoneTimer=window.setInterval(refreshChatMilestones,15000);refreshChatMilestones();}
+  function stopChatMilestoneClock(){if(chatMilestoneTimer){clearInterval(chatMilestoneTimer);chatMilestoneTimer=null;}}
+  function rememberMilestoneMessage(message){if(!message?.id)return;const index=activeChatMessagesForMilestones.findIndex(item=>item.id===message.id);if(index>=0)activeChatMessagesForMilestones[index]=message;else activeChatMessagesForMilestones.push(message);activeChatMessagesForMilestones.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));}
+  function refreshChatMilestones(){
+    const box=document.getElementById('chatMessages');if(!box)return;
+    box.querySelectorAll('.chat-time-milestone').forEach(node=>node.remove());
+    const messages=activeChatMessagesForMilestones.filter(m=>m?.created_at).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    if(!messages.length)return;
+    const sessions=[];
+    messages.forEach(message=>{
+      const stamp=new Date(message.created_at).getTime();if(!Number.isFinite(stamp))return;
+      let session=sessions[sessions.length-1];
+      if(!session||stamp-session.lastAt>chatSessionGapMs){session={messages:[],startAt:stamp,lastAt:stamp};sessions.push(session);}
+      session.messages.push(message);session.lastAt=stamp;
+    });
+    const now=Date.now();
+    sessions.forEach(session=>{
+      const sessionEnd=now-session.lastAt<=chatSessionGapMs?now:session.lastAt;
+      const completedHours=Math.min(24,Math.floor((sessionEnd-session.startAt)/3600000));
+      for(let hour=1;hour<=completedHours;hour++){
+        const markerAt=session.startAt+hour*3600000;
+        const marker=document.createElement('div');marker.className='chat-time-milestone';
+        marker.textContent=`◷ ${hour} ${hour===1?'घंटा':'घंटे'} लगातार चैट हुई`;
+        const nextMessage=session.messages.find(m=>new Date(m.created_at).getTime()>=markerAt);
+        const nextBubble=nextMessage?Array.from(box.querySelectorAll('[data-message-id]')).find(el=>el.dataset.messageId===String(nextMessage.id)):null;
+        if(nextBubble)box.insertBefore(marker,nextBubble);else box.appendChild(marker);
+      }
+    });
+  }
+  function setActiveChat(user){activeDemoUser={name:user.name||'ABAROX User',handle:user.handle||'@creator_demo'};updateChatHeaderIdentity();const avatar=document.getElementById('chatAvatar');if(avatar){avatar.dataset.profileAvatar='user:'+activeDemoUser.handle;avatar.textContent=activeDemoUser.name[0].toUpperCase();}refreshAllProfileAvatars();saveRecentChat(activeDemoUser);updateChatLockMenu();}
   function updateChatLockMenu(){const button=document.getElementById('chatLockOption');if(button){const locked=!!readChatLocks()[chatUserKey(activeDemoUser)];button.textContent=locked?'🔓 Remove Chat Lock':'🔒 Chat Lock';}}
   async function renderChatList(query='',unlockedKey=null){
     const box=document.getElementById('chatListResults');if(!box)return;box.replaceChildren();
@@ -95,9 +147,9 @@
     }
 
     activeChatProfileId=profile.id;activeChatConversationId=conversation.id;
+    activeChatMessagesForMilestones=[];
     activeDemoUser={name:profile.full_name||profile.username||user.name||'ABAROX User',handle:'@'+(profile.username||'user')};
-    const title=document.getElementById('chatName');if(title)title.textContent=activeDemoUser.name;
-    const typingName=document.getElementById('typingName');if(typingName)typingName.textContent=activeDemoUser.name.split(/\s+/)[0];
+    updateChatHeaderIdentity();
     const avatar=document.getElementById('chatAvatar');
     if(avatar){
       avatar.dataset.profileAvatar='user:'+profile.id;avatar.dataset.remoteAvatar='false';
@@ -112,6 +164,7 @@
     await subscribeToSupabaseMessages(conversation.id,viewer.id);
     // Catch messages sent in the small interval between the first read and subscription.
     await loadSupabaseMessages(conversation.id,viewer.id,true);
+    startChatMilestoneClock();
     await startChatPresence(conversation.id, viewer.id, profile.id);
     await markChatMessagesDelivered(conversation.id);
     if (document.visibilityState === 'visible') {
@@ -160,11 +213,13 @@
       .select('id,sender_id,body,created_at,deleted_at,delivered_at,read_at').eq('conversation_id',conversationId)
       .order('created_at',{ascending:true}).limit(300);
     if(error){console.warn('Could not load chat messages:',error.message);if(!append)showChatMessageError('Messages load nahi hue: '+error.message);return;}
-    if(!append)box.replaceChildren();
+    if(!append){box.replaceChildren();activeChatMessagesForMilestones=(data||[]).slice();}
+    else (data||[]).forEach(rememberMilestoneMessage);
     if(!data?.length&&!box.querySelector('.chat-bubble')){
-      const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty. Send your first message.';box.appendChild(empty);return;
+      const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty. Send your first message.';box.appendChild(empty);refreshChatMilestones();return;
     }
     data.forEach(message=>renderSupabaseMessage(message,viewerId));
+    refreshChatMilestones();
   }
   function subscribeToSupabaseMessages(conversationId,viewerId){
     if(activeChatRealtimeChannel){yunexSupabase.removeChannel(activeChatRealtimeChannel);activeChatRealtimeChannel=null;}
@@ -175,6 +230,7 @@
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
           const empty=document.querySelector('#chatMessages .chat-empty-state');if(empty)empty.remove();
           renderSupabaseMessage(payload.new,viewerId);
+          rememberMilestoneMessage(payload.new);refreshChatMilestones();
           if(payload.new.sender_id!==viewerId && document.visibilityState==='visible'){
             markChatMessagesDelivered(conversationId);
             window.setTimeout(()=>markChatMessagesSeen(conversationId),700);
@@ -272,6 +328,7 @@
       activeChatRealtimeChannel = null;
       setChatOnlineState(false);
     }
+    if(id!=='chat')stopChatMilestoneClock();
     currentView = id;
     if (id !== 'chat') chatKeyboardHistoryEntry = false;
     views.forEach(view => view.classList.toggle('active', view.id === id));
@@ -359,7 +416,7 @@
       document.getElementById('demoAvatar').textContent = activeDemoUser.name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
       document.getElementById('chatAvatar').textContent = activeDemoUser.name[0].toUpperCase();
       refreshAllProfileAvatars();
-      document.getElementById('chatName').textContent = activeDemoUser.name;
+      updateChatHeaderIdentity();
       const follow = document.getElementById('followDemo');
       follow.textContent = 'Follow';
       follow.classList.remove('following');
@@ -426,6 +483,15 @@
     if(event.target.closest('#openChatList')){renderChatList();const overlay=document.getElementById('chatListOverlay');overlay.hidden=false;const search=document.getElementById('chatListSearch');search.value='';const hint=document.getElementById('chatListHint');if(hint)hint.textContent='Your ABAROX conversations appear here.';return;}
     if(event.target.closest('#closeChatList')){document.getElementById('chatListOverlay').hidden=true;return;}
     const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};document.getElementById('chatListOverlay').hidden=true;openSupabaseChat(user).then(opened=>{if(opened)navigate('chat');});return;}
+    if(event.target.closest('#chatProfileButton')){openChatNicknameEditor();return;}
+    if(event.target.closest('#closeChatNickname')){document.getElementById('chatNicknameOverlay').hidden=true;return;}
+    if(event.target.closest('#saveChatNickname')){
+      const input=document.getElementById('chatNicknameInput');const value=(input?.value||'').trim();
+      if(!value){alert('Nickname likhein.');return;}
+      if(value.length>30){alert('Nickname 30 characters se chhota rakhein.');return;}
+      saveLocalChatNickname(value);updateChatHeaderIdentity();document.getElementById('chatNicknameOverlay').hidden=true;return;
+    }
+    if(event.target.closest('#removeChatNickname')){saveLocalChatNickname('');updateChatHeaderIdentity();document.getElementById('chatNicknameOverlay').hidden=true;return;}
     if(event.target.closest('#chatMenuButton')){updateChatLockMenu();document.getElementById('chatOptionsOverlay').hidden=false;return;}
     if(event.target.closest('#closeChatOptions')){document.getElementById('chatOptionsOverlay').hidden=true;return;}
     const chatOption=event.target.closest('[data-chat-option]');if(chatOption){document.getElementById('chatOptionsOverlay').hidden=true;const opt=chatOption.dataset.chatOption;if(opt==='lock'){const locks=readChatLocks(),key=chatUserKey(activeDemoUser);if(locks[key]){if(confirm('Remove Chat Lock for '+activeDemoUser.name+'?')){delete locks[key];localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat lock removed in this local preview.');}}else{const code=prompt('Set a secret code for this chat (at least 4 characters):');if(code&&code.trim().length>=4){hashChatCode(code.trim()).then(hash=>{locks[key]={codeHash:hash,name:activeDemoUser.name,handle:activeDemoUser.handle};localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat locked and hidden from Chat List. Search with the secret code to open it.');});}else if(code!==null)alert('Code must be at least 4 characters.');}}if(opt==='theme'){const current=document.body.dataset.theme||'dark';saveThemeChoice(current==='light'?'dark':'light');}if(opt==='clear'){if(confirm('Clear all messages from this chat?')){const box=document.getElementById('chatMessages');box.replaceChildren();const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty.';box.appendChild(empty);}}if(opt==='block'&&confirm('Block this person?'))alert('Block option selected. Backend blocking is not connected yet.');return;}
@@ -1168,8 +1234,8 @@
         if (idEl) idEl.parentElement.hidden = false;
       } else if (error) console.warn('Profile detail read was limited by RLS:', error.message);
     }
-    const chatName = document.getElementById('chatName');
-    if (chatName) chatName.textContent = name;
+    activeDemoUser={name,handle:'@'+(profile.username||'user')};
+    updateChatHeaderIdentity();
     const chatAvatar = document.getElementById('chatAvatar');
     if (chatAvatar) {
       chatAvatar.dataset.profileAvatar = `user:${profile.profile_id}`;
@@ -1883,6 +1949,7 @@
         .select('id,sender_id,body,created_at,deleted_at,delivered_at,read_at').single();
       if(error)throw error;
       renderSupabaseMessage(data,currentProfileAuthUser.id);
+      rememberMilestoneMessage(data);refreshChatMilestones();
       if (isKissTrigger(value)) requestAnimationFrame(playKissGif);
       else if (isLoveTrigger(value)) requestAnimationFrame(playLoveGif);
       chatInput.value='';chatInput.focus({preventScroll:true});

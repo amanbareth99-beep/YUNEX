@@ -964,3 +964,31 @@ body[data-theme="light"] .chat-options-panel,body[data-theme="light"] .chat-atta
 .chat-online-status.is-offline .online-dot{background:#8994a3;box-shadow:none}
 .message-status{color:#9aa6b5;font-weight:700;letter-spacing:-1px}
 .message-status.is-seen{color:#2196f3}
+
+
+/* ABAROX private chat nickname + quiet conversation milestones */
+.chat-profile-button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;min-width:0;flex:1;padding:0;display:flex;align-items:center;gap:9px;border-radius:12px}
+.chat-profile-button:focus-visible{outline:2px solid #36baff;outline-offset:4px}
+.chat-person b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+.chat-person .chat-original-name{font-size:10px;line-height:1.25;color:#9aacc2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+.chat-person .chat-original-name[hidden]{display:none!important}
+.chat-time-milestone{align-self:center;max-width:85%;margin:7px auto;padding:5px 11px;border:1px solid rgba(133,160,190,.16);border-radius:20px;background:rgba(126,151,180,.09);color:#91a3b9;font-size:10px;line-height:1.35;font-weight:500;text-align:center;letter-spacing:.1px}
+.chat-nickname-overlay[hidden]{display:none!important}
+.chat-nickname-overlay{position:fixed;inset:0;z-index:1600;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,7,16,.78)}
+.chat-nickname-panel{width:min(420px,100%);padding:19px;background:#0d1726;border:1px solid #294969;border-radius:19px;box-shadow:0 22px 70px #000a;color:#eef6ff}
+.chat-nickname-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chat-nickname-panel h2{font-size:19px;margin:0}
+.chat-nickname-panel header button{width:36px;height:36px;border:1px solid #294866;border-radius:50%;background:#14263b;color:#dcecff;font-size:24px;line-height:1}
+.chat-nickname-panel p{font-size:11px;line-height:1.5;color:#9fb2c9;margin:12px 0}
+.chat-nickname-panel label{display:block;font-size:11px;font-weight:700;color:#cbd9e9;margin:12px 0 5px}
+.chat-nickname-panel input{margin:5px 0 14px!important;background:#091321!important;border-color:#294866!important}
+.chat-nickname-actions{display:flex;justify-content:flex-end;gap:9px}
+.chat-nickname-actions button{min-height:42px;padding:0 15px;border-radius:11px;font-size:12px;font-weight:800}
+.chat-nickname-actions #removeChatNickname{margin-right:auto}
+.chat-nickname-actions #removeChatNickname[hidden]{display:none!important}
+body[data-theme="light"] .chat-time-milestone{background:rgba(90,112,140,.08);border-color:rgba(90,112,140,.16);color:#71839a}
+body[data-theme="light"] .chat-nickname-panel{background:#fff;border-color:#cad9e8;color:#17283c}
+body[data-theme="light"] .chat-nickname-panel p{color:#63768d}
+body[data-theme="light"] .chat-nickname-panel label{color:#344960}
+body[data-theme="light"] .chat-nickname-panel input{background:#f4f8fc!important;color:#17283c!important;border-color:#cbd9e8!important}
+@media(max-width:540px){.chat-nickname-overlay{padding:12px}.chat-nickname-panel{padding:16px}.chat-person b{max-width:43vw}.chat-person .chat-original-name{max-width:43vw}}
