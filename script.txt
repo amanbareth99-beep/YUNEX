@@ -411,10 +411,31 @@
     return !error && data === true;
   }
   function adminSet(html) { if (adminWorkspace) adminWorkspace.innerHTML = html; }
+  const adminSectionTitles = {dashboard:'Dashboard',users:'User Management',community:'Follow & Friends Management',content:'Content Management',safety:'Chat & Safety Center',verification:'Celebrity Verification',competitions:'Competition Management',notifications:'Admin Notifications',security:'Admin & Security',settings:'Platform Settings'};
+  function adminShowLanding() {
+    const panel = document.getElementById('adminPanel');
+    panel?.classList.remove('admin-subpage-open');
+    const title = document.getElementById('adminPageTitle');
+    const subtitle = document.getElementById('adminPageSubtitle');
+    if (title) title.textContent = 'ABAROX Admin Panel';
+    if (subtitle) subtitle.textContent = 'Choose a module to manage the platform';
+    if (adminWorkspace) adminSet('<div class="admin-workspace-empty"><span>♛</span><h2>Welcome to ABAROX Admin</h2><p>Choose any module above. Each module opens as a separate screen. Use your device or browser Back button to return to the previous screen.</p></div>');
+    document.querySelectorAll('[data-admin-section]').forEach(b=>b.classList.remove('selected'));
+  }
+  function openAdminSection(section, push=true) {
+    if (!adminSectionTitles[section]) return;
+    if (push) history.pushState({yunex:true,view:'adminPanel',adminSection:section}, '', '#adminPanel/' + section);
+    adminLoad(section);
+  }
   function adminStat(label, value) { return `<div class="admin-stat"><b>${adminEsc(value)}</b><small>${adminEsc(label)}</small></div>`; }
   async function adminLoad(section='dashboard') {
     if (!await verifyFounderAdmin()) { window.__abaroxFounderAdminVerified=false; alert('Founder permission verify nahi hui.'); renderView('profile'); return; }
     window.__abaroxFounderAdminVerified=true;
+    document.getElementById('adminPanel')?.classList.add('admin-subpage-open');
+    const pageTitle = document.getElementById('adminPageTitle');
+    const pageSubtitle = document.getElementById('adminPageSubtitle');
+    if (pageTitle) pageTitle.textContent = adminSectionTitles[section] || 'ABAROX Admin';
+    if (pageSubtitle) pageSubtitle.textContent = 'Founder Control Center';
     document.querySelectorAll('[data-admin-section]').forEach(b=>b.classList.toggle('selected',b.dataset.adminSection===section));
     if (!adminWorkspace) return;
     adminSet('<p class="muted">Loading secure admin data…</p>');
@@ -451,16 +472,15 @@
     const missing={content:'Posts/Reels and content-report tables are not yet present or confirmed in the supplied database schema.',competitions:'Competition, participant and reward tables are not yet present or confirmed.',security:'A dedicated admin audit-log and security-event backend is not yet present. Founder role verification is active.',settings:'Platform-wide settings and emergency feature flags are not yet stored in a secured backend.'};
     adminSet(`<h2>${({content:'Content Management',competitions:'Competition Management',security:'Admin & Security',settings:'Platform Settings'})[section]||'Admin'}</h2><p class="muted">${adminEsc(descriptions[section]||'')}</p><div class="admin-warning">${adminEsc(missing[section]||'This module is not available yet.') } No unsafe or pretend controls are shown.</div>`);
   }
-  document.getElementById('openFounderAdmin')?.addEventListener('click',async()=>{if(!await verifyFounderAdmin()){alert('Founder access verify nahi hua.');return;}window.__abaroxFounderAdminVerified=true;navigate('adminPanel');adminLoad('dashboard');});
-  document.getElementById('adminBackToProfile')?.addEventListener('click',()=>navigate('profile'));
-  document.getElementById('refreshAdminPanel')?.addEventListener('click',()=>adminLoad('dashboard'));
-  document.getElementById('adminModuleGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-admin-section]');if(b)adminLoad(b.dataset.adminSection);});
+  document.getElementById('openFounderAdmin')?.addEventListener('click',async()=>{if(!await verifyFounderAdmin()){alert('Founder access verify nahi hua.');return;}window.__abaroxFounderAdminVerified=true;navigate('adminPanel');adminShowLanding();});
+  document.getElementById('refreshAdminPanel')?.addEventListener('click',()=>{const state=history.state;const section=state?.view==='adminPanel'&&state.adminSection?state.adminSection:null;if(section)adminLoad(section);else adminShowLanding();});
+  document.getElementById('adminModuleGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-admin-section]');if(b)openAdminSection(b.dataset.adminSection,true);});
   adminWorkspace?.addEventListener('input',async e=>{if(e.target.id!=='adminUserSearch')return;const term=e.target.value.trim();const box=document.getElementById('adminUserResults');if(!box)return;if(term.length<2){box.innerHTML='<div class="admin-empty">Type at least 2 characters.</div>';return;}const {data,error}=await yunexSupabase.rpc('search_abarox_profiles',{p_term:term});if(error){box.innerHTML=`<div class="admin-warning">${adminEsc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.full_name)}</b><small>@${adminEsc(x.username)} · ${adminEsc(x.abarox_id||'ID restricted')}<br>Profile: ${adminEsc(x.profile_id)}</small></article>`).join('')||'<div class="admin-empty">No matching profiles.</div>';});
   adminWorkspace?.addEventListener('click',async e=>{
     const save=e.target.closest('[data-save-report]');if(save){const id=save.dataset.saveReport;const status=adminWorkspace.querySelector(`[data-report-status="${CSS.escape(id)}"]`)?.value;if(!await verifyFounderAdmin())return alert('Founder verification failed.');const {error}=await yunexSupabase.from('abarox_safety_reports').update({status,reviewed_by:FOUNDER_AUTH_ID,reviewed_at:new Date().toISOString()}).eq('id',id);if(error)alert('Status update failed: '+error.message);else alert('Report status updated.');return;}
     const evidence=e.target.closest('[data-show-evidence]');if(evidence){const id=evidence.dataset.showEvidence;const box=document.getElementById('evidence-'+id);const {data,error}=await yunexSupabase.from('abarox_safety_report_evidence').select('id,original_message_id,sender_id,message_body,message_created_at,captured_at').eq('report_id',id).order('captured_at',{ascending:true});if(box)box.innerHTML=error?`<div class="admin-warning">${adminEsc(error.message)}</div>`:(data||[]).map(x=>`<div class="admin-record"><small>Sender: ${adminEsc(x.sender_id)} · ${adminEsc(x.message_created_at)}</small><p>${adminEsc(x.message_body)}</p></div>`).join('')||'<div class="admin-empty">No message evidence attached.</div>';return;}
-    const mark=e.target.closest('[data-mark-admin-read]');if(mark){const {error}=await yunexSupabase.from('abarox_admin_notifications').update({is_read:true}).eq('id',mark.dataset.markAdminRead);if(error)alert(error.message);else adminLoad('notifications');return;}
-    const openReport=e.target.closest('[data-open-admin-report]');if(openReport){adminLoad('safety');}
+    const mark=e.target.closest('[data-mark-admin-read]');if(mark){const {error}=await yunexSupabase.from('abarox_admin_notifications').update({is_read:true}).eq('id',mark.dataset.markAdminRead);if(error)alert(error.message);else openAdminSection('notifications',true);return;}
+    const openReport=e.target.closest('[data-open-admin-report]');if(openReport){openAdminSection('safety',true);}
   });
 
   // All internal navigation uses one delegated handler, including dynamically shown controls.
@@ -596,6 +616,11 @@
     }
     if (event.state && event.state.yunex && event.state.view) {
       renderView(event.state.view);
+      if (event.state.view === 'adminPanel') {
+        if (!window.__abaroxFounderAdminVerified) { renderView('profile'); return; }
+        if (event.state.adminSection) adminLoad(event.state.adminSection);
+        else adminShowLanding();
+      }
       return;
     }
     if (currentView === 'feed') {

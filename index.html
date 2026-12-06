@@ -230,7 +230,7 @@
       </div>
     </section>
   <section id="adminPanel" class="view admin-panel-view">
-    <header class="admin-page-header"><button class="admin-back-button" id="adminBackToProfile" type="button">‹ Profile</button><div><p class="eyebrow">FOUNDER CONTROL CENTER</p><h1>ABAROX Admin Panel</h1><p class="admin-subtitle">Platform operations, safety and account management</p></div><div class="admin-founder-mark">♛</div></header>
+    <header class="admin-page-header"><div><p class="eyebrow">FOUNDER CONTROL CENTER</p><h1 id="adminPageTitle">ABAROX Admin Panel</h1><p class="admin-subtitle" id="adminPageSubtitle">Choose a module to manage the platform</p></div><div class="admin-founder-mark">♛</div></header>
     <div class="admin-notification-strip"><div><b>Admin Notifications</b><small id="adminUnreadSummary">Separate from user notifications</small></div><button id="refreshAdminPanel" type="button">↻ Refresh</button></div>
     <div class="admin-module-grid" id="adminModuleGrid">
       <button class="admin-module-card" data-admin-section="dashboard"><span>▦</span><b>Dashboard</b><small>Platform overview & statistics</small></button>
@@ -244,7 +244,7 @@
       <button class="admin-module-card" data-admin-section="security"><span>⛨</span><b>Admin & Security</b><small>Roles, activity and audit history</small></button>
       <button class="admin-module-card" data-admin-section="settings"><span>⚙</span><b>Platform Settings</b><small>Maintenance and emergency controls</small></button>
     </div>
-    <section class="admin-workspace panel" id="adminWorkspace" aria-live="polite"><div class="admin-workspace-empty"><span>♛</span><h2>Welcome to ABAROX Admin</h2><p>Select a module above to manage the platform. Access is restricted to the verified Founder account.</p></div></section>
+    <section class="admin-workspace panel" id="adminWorkspace" aria-live="polite"><div class="admin-workspace-empty"><span>♛</span><h2>Welcome to ABAROX Admin</h2><p>Choose any module above. Each module opens as a separate screen. Use your device or browser Back button to return to the previous screen.</p></div></section>
     <p class="admin-security-note">Founder-only access is checked against the signed-in account and the database role function. Private conversations are not monitored; only user-submitted reports and evidence are available here.</p>
   </section>
   </main>
