@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20261205-chatnick1">
+  <link rel="stylesheet" href="style.css?v=20261206-admin1">
 </head>
 <body>
   <header class="topbar">
@@ -94,6 +94,7 @@
         <div class="stats founder-stats"><div><b>0</b><small>Posts</small></div><div><b>0</b><small>Followers</small></div><div><b>0</b><small>Following</small></div></div>
         <div class="founder-profile-actions profile-primary-actions"><button class="secondary" id="editFounderProfile">Edit Profile</button><button class="secondary" id="shareFounderProfile">Share Profile</button><button class="secondary" id="founderSettings">Profile Settings</button></div>
         <button class="brand-collaboration-action" id="brandCollabFounder" type="button"><span aria-hidden="true">🤝</span> Brand Collaboration <span class="brand-collab-arrow" aria-hidden="true">›</span></button>
+        <button class="admin-panel-entry" id="openFounderAdmin" type="button" hidden><span>♛</span><span><b>Admin Panel</b><small>Founder control center</small></span><span class="admin-entry-arrow">›</span></button>
         <div class="founder-content-tabs"><button class="selected" data-profile-tab="posts">Posts</button><button data-profile-tab="reels">Reels</button><button data-profile-tab="tagged">Tagged</button></div>
         <div class="founder-empty-state"><div class="empty-grid-icon">▦</div><b id="founderEmptyTitle">No posts yet</b><p id="founderEmptyText">Your photos and videos will appear here.</p></div>
         <p class="notice founder-notice">Founder identity and permissions must be verified by the secure backend before launch. This screen is a front-end profile preview.</p>
@@ -228,6 +229,24 @@
         <button type="button" class="secondary full" id="yunexLogoutButton">Log out</button>
       </div>
     </section>
+  <section id="adminPanel" class="view admin-panel-view">
+    <header class="admin-page-header"><button class="admin-back-button" id="adminBackToProfile" type="button">‹ Profile</button><div><p class="eyebrow">FOUNDER CONTROL CENTER</p><h1>ABAROX Admin Panel</h1><p class="admin-subtitle">Platform operations, safety and account management</p></div><div class="admin-founder-mark">♛</div></header>
+    <div class="admin-notification-strip"><div><b>Admin Notifications</b><small id="adminUnreadSummary">Separate from user notifications</small></div><button id="refreshAdminPanel" type="button">↻ Refresh</button></div>
+    <div class="admin-module-grid" id="adminModuleGrid">
+      <button class="admin-module-card" data-admin-section="dashboard"><span>▦</span><b>Dashboard</b><small>Platform overview & statistics</small></button>
+      <button class="admin-module-card" data-admin-section="users"><span>♙</span><b>User Management</b><small>Search, inspect and manage accounts</small></button>
+      <button class="admin-module-card" data-admin-section="community"><span>♧</span><b>Follow & Friends</b><small>Follow requests and relationships</small></button>
+      <button class="admin-module-card" data-admin-section="content"><span>▣</span><b>Content Management</b><small>Posts, reels and content reports</small></button>
+      <button class="admin-module-card" data-admin-section="safety"><span>⬡</span><b>Chat & Safety</b><small>Safety reports and submitted evidence</small></button>
+      <button class="admin-module-card" data-admin-section="verification"><span>✦</span><b>Celebrity Verification</b><small>Review badge requests</small></button>
+      <button class="admin-module-card" data-admin-section="competitions"><span>♛</span><b>Competition Management</b><small>Events, participants and rewards</small></button>
+      <button class="admin-module-card" data-admin-section="notifications"><span>♧</span><b>Admin Notifications</b><small>Private alerts and unread items</small><i id="adminUnreadBadge" hidden>0</i></button>
+      <button class="admin-module-card" data-admin-section="security"><span>⛨</span><b>Admin & Security</b><small>Roles, activity and audit history</small></button>
+      <button class="admin-module-card" data-admin-section="settings"><span>⚙</span><b>Platform Settings</b><small>Maintenance and emergency controls</small></button>
+    </div>
+    <section class="admin-workspace panel" id="adminWorkspace" aria-live="polite"><div class="admin-workspace-empty"><span>♛</span><h2>Welcome to ABAROX Admin</h2><p>Select a module above to manage the platform. Access is restricted to the verified Founder account.</p></div></section>
+    <p class="admin-security-note">Founder-only access is checked against the signed-in account and the database role function. Private conversations are not monitored; only user-submitted reports and evidence are available here.</p>
+  </section>
   </main>
 
   <div class="hug-overlay" id="hugOverlay" hidden><section class="hug-dialog" role="dialog" aria-modal="true" aria-labelledby="hugTitle"><h2 id="hugTitle">🤗 Hug request</h2><p id="hugRequestText">A friend sent you a hug request.</p><div class="hug-preview" id="hugPreview" aria-hidden="true">🧑‍🤝‍🧑</div><div class="hug-actions"><button class="secondary" id="declineHug" type="button">Decline</button><button class="primary" id="acceptHug" type="button">Accept Hug</button></div><p class="tiny muted">Local preview only. A real request/accept event needs the ABAROX messaging backend.</p></section></div>
@@ -247,6 +266,6 @@
   <footer>© 2026 ABAROX <span>Built to create something bigger.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js?v=20261205-chatnick1"></script>
+  <script src="script.js?v=20261206-admin1"></script>
 </body>
 </html>

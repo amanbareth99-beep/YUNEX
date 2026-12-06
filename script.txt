@@ -323,6 +323,7 @@
 
   function renderView(id) {
     if (!document.getElementById(id)) id = 'feed';
+    if (id === 'adminPanel' && !window.__abaroxFounderAdminVerified) id = 'profile';
     if (id !== 'chat' && yunexSupabase) {
       if (activeChatRealtimeChannel) yunexSupabase.removeChannel(activeChatRealtimeChannel);
       activeChatRealtimeChannel = null;
@@ -397,6 +398,70 @@
   // Start with a clean Home Feed history entry.
   history.replaceState({ yunex: true, view: 'feed' }, '', location.pathname + location.search);
   renderView('feed');
+
+  // Founder-only Admin Panel: data is loaded from existing Supabase tables only.
+  const adminWorkspace = document.getElementById('adminWorkspace');
+  const adminEsc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  async function verifyFounderAdmin() {
+    if (!yunexSupabase) return false;
+    const { data: sessionData } = await yunexSupabase.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user || user.id !== FOUNDER_AUTH_ID) return false;
+    const { data, error } = await yunexSupabase.rpc('is_abarox_founder');
+    return !error && data === true;
+  }
+  function adminSet(html) { if (adminWorkspace) adminWorkspace.innerHTML = html; }
+  function adminStat(label, value) { return `<div class="admin-stat"><b>${adminEsc(value)}</b><small>${adminEsc(label)}</small></div>`; }
+  async function adminLoad(section='dashboard') {
+    if (!await verifyFounderAdmin()) { window.__abaroxFounderAdminVerified=false; alert('Founder permission verify nahi hui.'); renderView('profile'); return; }
+    window.__abaroxFounderAdminVerified=true;
+    document.querySelectorAll('[data-admin-section]').forEach(b=>b.classList.toggle('selected',b.dataset.adminSection===section));
+    if (!adminWorkspace) return;
+    adminSet('<p class="muted">Loading secure admin data…</p>');
+    const db=yunexSupabase;
+    const count=async(table)=>{const r=await db.from(table).select('*',{count:'exact',head:true});return r.error?'Unavailable':(r.count??0);};
+    if(section==='dashboard'){
+      const [users, follows, requests, reports, notifications, chats, messages, verifications, unreadResult]=await Promise.all([count('profiles'),count('follows'),count('follow_requests'),count('abarox_safety_reports'),count('abarox_admin_notifications'),count('chat_conversations'),count('chat_messages'),count('celebrity_verification_requests'),db.from('abarox_admin_notifications').select('*',{count:'exact',head:true}).eq('is_read',false)]);
+      const unread=unreadResult.error?0:(unreadResult.count??0);const badge=document.getElementById('adminUnreadBadge');if(badge){badge.hidden=!unread;badge.textContent=unread;}const summary=document.getElementById('adminUnreadSummary');if(summary)summary.textContent=`${unread} unread · separate from user notifications`;
+      adminSet(`<h2>Platform Dashboard</h2><p class="muted">Live counts from tables currently available in this project.</p><div class="admin-stat-grid">${adminStat('Registered users',users)}${adminStat('Accepted follows',follows)}${adminStat('Follow requests',requests)}${adminStat('Safety reports',reports)}${adminStat('Admin alerts',notifications)}${adminStat('Chat conversations',chats)}${adminStat('Chat messages',messages)}${adminStat('Verification requests',verifications)}</div><div class="admin-warning">Posts/Reels and Competitions statistics are not connected because their backend tables have not yet been confirmed. No demo numbers are shown.</div>`);return;
+    }
+    if(section==='users'){
+      adminSet(`<h2>User Management</h2><p class="muted">Search live profiles. Suspension/ban controls are withheld until a secure account-status backend exists.</p><div class="admin-section-toolbar"><input id="adminUserSearch" placeholder="Search name, username or ABAROX ID"></div><div id="adminUserResults" class="admin-record-list"><div class="admin-empty">Search to load accounts.</div></div>`);return;
+    }
+    if(section==='community'){
+      const [f,r]=await Promise.all([db.from('follows').select('follower_id,following_id,created_at').order('created_at',{ascending:false}).limit(30),db.from('follow_requests').select('id,requester_id,target_user_id,status,created_at').order('created_at',{ascending:false}).limit(30)]);
+      adminSet(`<h2>Follow & Friends Management</h2><p class="muted">Latest relationship records (read-only).</p><h3>Follow requests</h3><div class="admin-record-list">${r.error?`<div class="admin-warning">${adminEsc(r.error.message)}</div>`:(r.data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.status)}</b><small>Requester: ${adminEsc(x.requester_id)}<br>Target: ${adminEsc(x.target_user_id)}<br>${adminEsc(x.created_at)}</small></article>`).join('')||'<div class="admin-empty">No follow requests.</div>'}</div><h3>Recent accepted follows</h3><div class="admin-record-list">${f.error?`<div class="admin-warning">${adminEsc(f.error.message)}</div>`:(f.data||[]).map(x=>`<article class="admin-record"><small>${adminEsc(x.follower_id)} → ${adminEsc(x.following_id)}<br>${adminEsc(x.created_at)}</small></article>`).join('')||'<div class="admin-empty">No follow records.</div>'}</div>`);return;
+    }
+    if(section==='safety'){
+      const {data,error}=await db.from('abarox_safety_reports').select('id,reporter_id,reported_user_id,conversation_id,reason,description,status,created_at').order('created_at',{ascending:false}).limit(50);
+      adminSet(`<h2>Chat & Safety Center</h2><p class="muted">Only user-submitted reports are available here. Private chats are not browsed.</p><div class="admin-record-list">${error?`<div class="admin-warning">Could not load reports: ${adminEsc(error.message)}</div>`:(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.reason)} · ${adminEsc(x.status)}</b><small>Report: ${adminEsc(x.id)}<br>Reporter: ${adminEsc(x.reporter_id)}<br>Reported user: ${adminEsc(x.reported_user_id)}<br>Conversation: ${adminEsc(x.conversation_id)}<br>${adminEsc(x.description||'No description')}<br>${adminEsc(x.created_at)}</small><label>Status<select data-report-status="${adminEsc(x.id)}"><option value="pending" ${x.status==='pending'?'selected':''}>Pending</option><option value="under_review" ${x.status==='under_review'?'selected':''}>Under review</option><option value="resolved" ${x.status==='resolved'?'selected':''}>Resolved</option><option value="rejected" ${x.status==='rejected'?'selected':''}>Rejected</option></select></label><div class="admin-record-actions"><button data-save-report="${adminEsc(x.id)}">Save status</button><button data-show-evidence="${adminEsc(x.id)}">View submitted evidence</button></div><div id="evidence-${adminEsc(x.id)}"></div></article>`).join('')||'<div class="admin-empty">No safety reports have been submitted.</div>'}</div>`);return;
+    }
+    if(section==='notifications'){
+      const {data,error}=await db.from('abarox_admin_notifications').select('id,event_type,title,message,related_report_id,is_read,created_at').order('created_at',{ascending:false}).limit(50);
+      if(error){adminSet(`<h2>Admin Notifications</h2><div class="admin-warning">${adminEsc(error.message)}</div>`);return;}
+      const unread=(data||[]).filter(x=>!x.is_read).length;const badge=document.getElementById('adminUnreadBadge');if(badge){badge.hidden=!unread;badge.textContent=unread;}
+      const summary=document.getElementById('adminUnreadSummary');if(summary)summary.textContent=`${unread} unread · separate from user notifications`;
+      adminSet(`<h2>Admin Notifications</h2><p class="muted">Founder-only alerts. ${unread} unread.</p><div class="admin-record-list">${(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.title)} ${x.is_read?'':'· NEW'}</b><small>${adminEsc(x.message)}<br>Type: ${adminEsc(x.event_type)}<br>${adminEsc(x.created_at)}</small><div class="admin-record-actions">${x.is_read?'':`<button data-mark-admin-read="${adminEsc(x.id)}">Mark as read</button>`}${x.related_report_id?`<button data-open-admin-report="${adminEsc(x.related_report_id)}">Open report</button>`:''}</div></article>`).join('')||'<div class="admin-empty">No admin notifications yet.</div>'}</div>`);return;
+    }
+    if(section==='verification'){
+      const {data,error}=await db.from('celebrity_verification_requests').select('id,user_id,status,requested_at,reviewed_at').order('requested_at',{ascending:false}).limit(50);
+      adminSet(`<h2>Celebrity Verification</h2><p class="muted">Review requests. Approval actions require a verified badge workflow and are not enabled until its backend is confirmed.</p><div class="admin-record-list">${error?`<div class="admin-warning">${adminEsc(error.message)}</div>`:(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.status)}</b><small>Request: ${adminEsc(x.id)}<br>User: ${adminEsc(x.user_id)}<br>Requested: ${adminEsc(x.requested_at)}</small></article>`).join('')||'<div class="admin-empty">No verification requests.</div>'}</div>`);return;
+    }
+    const descriptions={content:'Posts, Reels, reported content, remove/restore and warnings.',competitions:'Competition creation, participants, winners and rewards.',security:'Role assignments, admin activity logs, security events and audit history.',settings:'Maintenance mode, emergency feature controls and platform settings.'};
+    const missing={content:'Posts/Reels and content-report tables are not yet present or confirmed in the supplied database schema.',competitions:'Competition, participant and reward tables are not yet present or confirmed.',security:'A dedicated admin audit-log and security-event backend is not yet present. Founder role verification is active.',settings:'Platform-wide settings and emergency feature flags are not yet stored in a secured backend.'};
+    adminSet(`<h2>${({content:'Content Management',competitions:'Competition Management',security:'Admin & Security',settings:'Platform Settings'})[section]||'Admin'}</h2><p class="muted">${adminEsc(descriptions[section]||'')}</p><div class="admin-warning">${adminEsc(missing[section]||'This module is not available yet.') } No unsafe or pretend controls are shown.</div>`);
+  }
+  document.getElementById('openFounderAdmin')?.addEventListener('click',async()=>{if(!await verifyFounderAdmin()){alert('Founder access verify nahi hua.');return;}window.__abaroxFounderAdminVerified=true;navigate('adminPanel');adminLoad('dashboard');});
+  document.getElementById('adminBackToProfile')?.addEventListener('click',()=>navigate('profile'));
+  document.getElementById('refreshAdminPanel')?.addEventListener('click',()=>adminLoad('dashboard'));
+  document.getElementById('adminModuleGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-admin-section]');if(b)adminLoad(b.dataset.adminSection);});
+  adminWorkspace?.addEventListener('input',async e=>{if(e.target.id!=='adminUserSearch')return;const term=e.target.value.trim();const box=document.getElementById('adminUserResults');if(!box)return;if(term.length<2){box.innerHTML='<div class="admin-empty">Type at least 2 characters.</div>';return;}const {data,error}=await yunexSupabase.rpc('search_abarox_profiles',{p_term:term});if(error){box.innerHTML=`<div class="admin-warning">${adminEsc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.full_name)}</b><small>@${adminEsc(x.username)} · ${adminEsc(x.abarox_id||'ID restricted')}<br>Profile: ${adminEsc(x.profile_id)}</small></article>`).join('')||'<div class="admin-empty">No matching profiles.</div>';});
+  adminWorkspace?.addEventListener('click',async e=>{
+    const save=e.target.closest('[data-save-report]');if(save){const id=save.dataset.saveReport;const status=adminWorkspace.querySelector(`[data-report-status="${CSS.escape(id)}"]`)?.value;if(!await verifyFounderAdmin())return alert('Founder verification failed.');const {error}=await yunexSupabase.from('abarox_safety_reports').update({status,reviewed_by:FOUNDER_AUTH_ID,reviewed_at:new Date().toISOString()}).eq('id',id);if(error)alert('Status update failed: '+error.message);else alert('Report status updated.');return;}
+    const evidence=e.target.closest('[data-show-evidence]');if(evidence){const id=evidence.dataset.showEvidence;const box=document.getElementById('evidence-'+id);const {data,error}=await yunexSupabase.from('abarox_safety_report_evidence').select('id,original_message_id,sender_id,message_body,message_created_at,captured_at').eq('report_id',id).order('captured_at',{ascending:true});if(box)box.innerHTML=error?`<div class="admin-warning">${adminEsc(error.message)}</div>`:(data||[]).map(x=>`<div class="admin-record"><small>Sender: ${adminEsc(x.sender_id)} · ${adminEsc(x.message_created_at)}</small><p>${adminEsc(x.message_body)}</p></div>`).join('')||'<div class="admin-empty">No message evidence attached.</div>';return;}
+    const mark=e.target.closest('[data-mark-admin-read]');if(mark){const {error}=await yunexSupabase.from('abarox_admin_notifications').update({is_read:true}).eq('id',mark.dataset.markAdminRead);if(error)alert(error.message);else adminLoad('notifications');return;}
+    const openReport=e.target.closest('[data-open-admin-report]');if(openReport){adminLoad('safety');}
+  });
 
   // All internal navigation uses one delegated handler, including dynamically shown controls.
   document.addEventListener('click', event => {
@@ -719,6 +784,9 @@
     const photo = document.getElementById('founderPhoto');
 
     if (!user) {
+      const adminEntry = document.getElementById('openFounderAdmin');
+      if (adminEntry) adminEntry.hidden = true;
+      window.__abaroxFounderAdminVerified = false;
       refreshCurrentProfileFollowCounts(null);
       currentAccountIsPrivate = false;
       if (nameEl) nameEl.textContent = 'Login to view your profile';
@@ -735,6 +803,17 @@
     }
 
     const isFounder = user.id === FOUNDER_AUTH_ID;
+    const adminEntry = document.getElementById('openFounderAdmin');
+    if (adminEntry) adminEntry.hidden = !isFounder;
+    window.__abaroxFounderAdminVerified = false;
+    if (isFounder && yunexSupabase) {
+      yunexSupabase.rpc('is_abarox_founder').then(({ data, error }) => {
+        const allowed = !error && data === true;
+        window.__abaroxFounderAdminVerified = allowed;
+        if (adminEntry) adminEntry.hidden = !allowed;
+        if (!allowed && currentView === 'adminPanel') renderView('profile');
+      }).catch(() => { window.__abaroxFounderAdminVerified = false; if (adminEntry) adminEntry.hidden = true; });
+    }
     const photoKey = isFounder ? 'founder' : `user:${user.id}`;
     if (founderBadge) founderBadge.hidden = !isFounder;
     if (personalFounderBadge) personalFounderBadge.hidden = !isFounder;
