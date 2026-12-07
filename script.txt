@@ -440,11 +440,35 @@
     if (!adminWorkspace) return;
     adminSet('<p class="muted">Loading secure admin data…</p>');
     const db=yunexSupabase;
-    const count=async(table)=>{const r=await db.from(table).select('*',{count:'exact',head:true});return r.error?'Unavailable':(r.count??0);};
     if(section==='dashboard'){
-      const [users, follows, requests, reports, notifications, chats, messages, verifications, unreadResult]=await Promise.all([count('profiles'),count('follows'),count('follow_requests'),count('abarox_safety_reports'),count('abarox_admin_notifications'),count('chat_conversations'),count('chat_messages'),count('celebrity_verification_requests'),db.from('abarox_admin_notifications').select('*',{count:'exact',head:true}).eq('is_read',false)]);
-      const unread=unreadResult.error?0:(unreadResult.count??0);const badge=document.getElementById('adminUnreadBadge');if(badge){badge.hidden=!unread;badge.textContent=unread;}const summary=document.getElementById('adminUnreadSummary');if(summary)summary.textContent=`${unread} unread · separate from user notifications`;
-      adminSet(`<h2>Platform Dashboard</h2><p class="muted">Live counts from tables currently available in this project.</p><div class="admin-stat-grid">${adminStat('Registered users',users)}${adminStat('Accepted follows',follows)}${adminStat('Follow requests',requests)}${adminStat('Safety reports',reports)}${adminStat('Admin alerts',notifications)}${adminStat('Chat conversations',chats)}${adminStat('Chat messages',messages)}${adminStat('Verification requests',verifications)}</div><div class="admin-warning">Posts/Reels and Competitions statistics are not connected because their backend tables have not yet been confirmed. No demo numbers are shown.</div>`);return;
+      const {data:stats,error}=await db.rpc('get_abarox_admin_dashboard_stats');
+      if(error){
+        const badge=document.getElementById('adminUnreadBadge');
+        if(badge) badge.hidden=true;
+        const summary=document.getElementById('adminUnreadSummary');
+        if(summary) summary.textContent='Dashboard data unavailable';
+        adminSet(`<h2>Platform Dashboard</h2><div class="admin-warning">Secure dashboard data load nahi ho saka: ${adminEsc(error.message)}. Founder access aur database function ki permission check karein.</div><button type="button" data-admin-retry-dashboard>Retry</button>`);
+        return;
+      }
+      const value=(key)=>Number(stats?.[key] ?? 0).toLocaleString('en-IN');
+      const unread=Number(stats?.unread_admin_notifications ?? 0);
+      const badge=document.getElementById('adminUnreadBadge');
+      if(badge){badge.hidden=!unread;badge.textContent=unread.toLocaleString('en-IN');}
+      const summary=document.getElementById('adminUnreadSummary');
+      if(summary)summary.textContent=`${unread.toLocaleString('en-IN')} unread · separate from user notifications`;
+      adminSet(`<h2>Platform Dashboard</h2><p class="muted">Live, Founder-only statistics from the secure database function.</p><div class="admin-stat-grid">
+        ${adminStat('Total users',value('total_users'))}
+        ${adminStat('New users today',value('new_users_today'))}
+        ${adminStat('New users · last 7 days',value('new_users_last_7_days'))}
+        ${adminStat('Accepted follows',value('total_follows'))}
+        ${adminStat('Pending follow requests',value('pending_follow_requests'))}
+        ${adminStat('Pending safety reports',value('pending_safety_reports'))}
+        ${adminStat('Pending celebrity requests',value('pending_celebrity_requests'))}
+        ${adminStat('Unread admin notifications',value('unread_admin_notifications'))}
+        ${adminStat('Chat conversations',value('total_conversations'))}
+        ${adminStat('Chat messages',value('total_messages'))}
+      </div><div class="admin-warning">Posts/Reels, Active Users aur Competitions ke आँकड़े अभी नहीं दिखाए जा रहे, क्योंकि इनके लिए जरूरी backend data उपलब्ध/पुष्ट नहीं है।</div>`);
+      return;
     }
     if(section==='users'){
       adminSet(`<h2>User Management</h2><p class="muted">Search live profiles. Suspension/ban controls are withheld until a secure account-status backend exists.</p><div class="admin-section-toolbar"><input id="adminUserSearch" placeholder="Search name, username or ABAROX ID"></div><div id="adminUserResults" class="admin-record-list"><div class="admin-empty">Search to load accounts.</div></div>`);return;
@@ -477,6 +501,7 @@
   document.getElementById('adminModuleGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-admin-section]');if(b)openAdminSection(b.dataset.adminSection,true);});
   adminWorkspace?.addEventListener('input',async e=>{if(e.target.id!=='adminUserSearch')return;const term=e.target.value.trim();const box=document.getElementById('adminUserResults');if(!box)return;if(term.length<2){box.innerHTML='<div class="admin-empty">Type at least 2 characters.</div>';return;}const {data,error}=await yunexSupabase.rpc('search_abarox_profiles',{p_term:term});if(error){box.innerHTML=`<div class="admin-warning">${adminEsc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.full_name)}</b><small>@${adminEsc(x.username)} · ${adminEsc(x.abarox_id||'ID restricted')}<br>Profile: ${adminEsc(x.profile_id)}</small></article>`).join('')||'<div class="admin-empty">No matching profiles.</div>';});
   adminWorkspace?.addEventListener('click',async e=>{
+    if(e.target.closest('[data-admin-retry-dashboard]')){adminLoad('dashboard');return;}
     const save=e.target.closest('[data-save-report]');if(save){const id=save.dataset.saveReport;const status=adminWorkspace.querySelector(`[data-report-status="${CSS.escape(id)}"]`)?.value;if(!await verifyFounderAdmin())return alert('Founder verification failed.');const {error}=await yunexSupabase.from('abarox_safety_reports').update({status,reviewed_by:FOUNDER_AUTH_ID,reviewed_at:new Date().toISOString()}).eq('id',id);if(error)alert('Status update failed: '+error.message);else alert('Report status updated.');return;}
     const evidence=e.target.closest('[data-show-evidence]');if(evidence){const id=evidence.dataset.showEvidence;const box=document.getElementById('evidence-'+id);const {data,error}=await yunexSupabase.from('abarox_safety_report_evidence').select('id,original_message_id,sender_id,message_body,message_created_at,captured_at').eq('report_id',id).order('captured_at',{ascending:true});if(box)box.innerHTML=error?`<div class="admin-warning">${adminEsc(error.message)}</div>`:(data||[]).map(x=>`<div class="admin-record"><small>Sender: ${adminEsc(x.sender_id)} · ${adminEsc(x.message_created_at)}</small><p>${adminEsc(x.message_body)}</p></div>`).join('')||'<div class="admin-empty">No message evidence attached.</div>';return;}
     const mark=e.target.closest('[data-mark-admin-read]');if(mark){const {error}=await yunexSupabase.from('abarox_admin_notifications').update({is_read:true}).eq('id',mark.dataset.markAdminRead);if(error)alert(error.message);else openAdminSection('notifications',true);return;}
