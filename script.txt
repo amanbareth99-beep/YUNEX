@@ -492,9 +492,19 @@
       const {data,error}=await db.from('celebrity_verification_requests').select('id,user_id,status,requested_at,reviewed_at').order('requested_at',{ascending:false}).limit(50);
       adminSet(`<h2>Celebrity Verification</h2><p class="muted">Review requests. Approval actions require a verified badge workflow and are not enabled until its backend is confirmed.</p><div class="admin-record-list">${error?`<div class="admin-warning">${adminEsc(error.message)}</div>`:(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.status)}</b><small>Request: ${adminEsc(x.id)}<br>User: ${adminEsc(x.user_id)}<br>Requested: ${adminEsc(x.requested_at)}</small></article>`).join('')||'<div class="admin-empty">No verification requests.</div>'}</div>`);return;
     }
-    const descriptions={content:'Posts, Reels, reported content, remove/restore and warnings.',competitions:'Competition creation, participants, winners and rewards.',security:'Role assignments, admin activity logs, security events and audit history.',settings:'Maintenance mode, emergency feature controls and platform settings.'};
-    const missing={content:'Posts/Reels and content-report tables are not yet present or confirmed in the supplied database schema.',competitions:'Competition, participant and reward tables are not yet present or confirmed.',security:'A dedicated admin audit-log and security-event backend is not yet present. Founder role verification is active.',settings:'Platform-wide settings and emergency feature flags are not yet stored in a secured backend.'};
-    adminSet(`<h2>${({content:'Content Management',competitions:'Competition Management',security:'Admin & Security',settings:'Platform Settings'})[section]||'Admin'}</h2><p class="muted">${adminEsc(descriptions[section]||'')}</p><div class="admin-warning">${adminEsc(missing[section]||'This module is not available yet.') } No unsafe or pretend controls are shown.</div>`);
+    if(section==='content'){
+      const [{data:musicReports,error:musicError},{data:commentReports,error:commentError}]=await Promise.all([
+        db.from('abarox_music_reports').select('id,post_id,reporter_id,reason,details,status,created_at').order('created_at',{ascending:false}).limit(50),
+        db.from('abarox_comment_reports').select('id,comment_id,reporter_id,reason,status,created_at').order('created_at',{ascending:false}).limit(50)
+      ]);
+      const musicHtml=musicError?`<div class="admin-warning">Music reports load nahi hue: ${adminEsc(musicError.message)}</div>`:(musicReports||[]).map(r=>`<article class="admin-record"><b>Music report · ${adminEsc(r.status)}</b><small>Report: ${adminEsc(r.id)}<br>Post: ${adminEsc(r.post_id)}<br>Reporter: ${adminEsc(r.reporter_id)}<br>Reason: ${adminEsc(r.reason)}<br>Details: ${adminEsc(r.details||'Not provided')}<br>${adminEsc(r.created_at)}</small>${r.status==='pending'||r.status==='under_review'?`<div class="admin-record-actions"><button data-mute-music-report="${adminEsc(r.id)}" data-post-id="${adminEsc(r.post_id)}">Mute audio & mark valid</button><button data-dismiss-music-report="${adminEsc(r.id)}">Dismiss report</button></div>`:''}</article>`).join('')||'<div class="admin-empty">No music reports yet.</div>';
+      const commentHtml=commentError?`<div class="admin-warning">Comment reports load nahi hue: ${adminEsc(commentError.message)}</div>`:(commentReports||[]).map(r=>`<article class="admin-record"><b>Comment report · ${adminEsc(r.status)}</b><small>Report: ${adminEsc(r.id)}<br>Comment: ${adminEsc(r.comment_id||'Already removed')}<br>Reporter: ${adminEsc(r.reporter_id)}<br>Reason: ${adminEsc(r.reason)}<br>${adminEsc(r.created_at)}</small>${r.status==='pending'||r.status==='under_review'?`<div class="admin-record-actions"><button data-remove-comment-report="${adminEsc(r.id)}" data-comment-id="${adminEsc(r.comment_id||'')}">Remove comment & resolve</button><button data-dismiss-comment-report="${adminEsc(r.id)}">Dismiss report</button></div>`:''}</article>`).join('')||'<div class="admin-empty">No comment reports yet.</div>';
+      adminSet(`<h2>Content Management</h2><p class="muted">Photo posts, content reports and future Reels controls.</p><section class="planned-badge-module"><div><span class="planned-silver-star">✦</span><div><b>Special Badge</b><small>Planned · after verified photo-view tracking</small></div></div><p>Founder-configurable follower + view thresholds, profile eligibility requests, bulk awarding, individual revocation and audit history. Distinct from Founder and Celebrity badges.</p></section><h3>Music copyright reports</h3><p class="tiny muted">Only mark a report valid after checking the rights evidence. Valid reports mute the post audio and add a strike; the third valid strike pauses music uploads for 30 days.</p><div class="admin-record-list">${musicHtml}</div><h3>Comment reports</h3><div class="admin-record-list">${commentHtml}</div>`);return;
+    }
+    const descriptions={content:'Photo posts, reported content and future Reels controls.',competitions:'Competition creation, participants, winners and rewards.',security:'Role assignments, admin activity logs, security events and audit history.',settings:'Maintenance mode, emergency feature controls and platform settings.'};
+    const missing={content:'Content moderation actions are still pending their dedicated secure workflow.',competitions:'Competition, participant and reward tables are not yet present or confirmed.',security:'A dedicated admin audit-log and security-event backend is not yet present. Founder role verification is active.',settings:'Platform-wide settings and emergency feature flags are not yet stored in a secured backend.'};
+    const badgePlan=section==='content'?'<section class="planned-badge-module"><div><span class="planned-silver-star">✦</span><div><b>Special Badge</b><small>Planned · activates after photo view tracking and eligibility backend</small></div></div><p>Founder-configurable follower + view thresholds, user eligibility requests, bulk awarding, individual revocation and audit history. Distinct from Founder and Celebrity badges.</p></section>':'';
+    adminSet(`<h2>${({content:'Content Management',competitions:'Competition Management',security:'Admin & Security',settings:'Platform Settings'})[section]||'Admin'}</h2><p class="muted">${adminEsc(descriptions[section]||'')}</p>${badgePlan}<div class="admin-warning">${adminEsc(missing[section]||'This module is not available yet.') } No unsafe or pretend controls are shown.</div>`);
   }
   document.getElementById('openFounderAdmin')?.addEventListener('click',async()=>{if(!await verifyFounderAdmin()){alert('Founder access verify nahi hua.');return;}window.__abaroxFounderAdminVerified=true;navigate('adminPanel');adminShowLanding();});
   document.getElementById('refreshAdminPanel')?.addEventListener('click',()=>{const state=history.state;const section=state?.view==='adminPanel'&&state.adminSection?state.adminSection:null;if(section)adminLoad(section);else adminShowLanding();});
@@ -502,6 +512,10 @@
   adminWorkspace?.addEventListener('input',async e=>{if(e.target.id!=='adminUserSearch')return;const term=e.target.value.trim();const box=document.getElementById('adminUserResults');if(!box)return;if(term.length<2){box.innerHTML='<div class="admin-empty">Type at least 2 characters.</div>';return;}const {data,error}=await yunexSupabase.rpc('search_abarox_profiles',{p_term:term});if(error){box.innerHTML=`<div class="admin-warning">${adminEsc(error.message)}</div>`;return;}box.innerHTML=(data||[]).map(x=>`<article class="admin-record"><b>${adminEsc(x.full_name)}</b><small>@${adminEsc(x.username)} · ${adminEsc(x.abarox_id||'ID restricted')}<br>Profile: ${adminEsc(x.profile_id)}</small></article>`).join('')||'<div class="admin-empty">No matching profiles.</div>';});
   adminWorkspace?.addEventListener('click',async e=>{
     if(e.target.closest('[data-admin-retry-dashboard]')){adminLoad('dashboard');return;}
+    const muteMusic=e.target.closest('[data-mute-music-report]');if(muteMusic){if(!await verifyFounderAdmin())return alert('Founder verification failed.');if(!confirm('Mark this copyright report valid and mute the post music?'))return;const reportId=muteMusic.dataset.muteMusicReport;const {error}=await yunexSupabase.rpc('abarox_review_music_report',{p_report_id:reportId,p_valid:true});if(error){alert('Music moderation failed: '+error.message);return;}alert('Audio muted and valid violation recorded. Third valid strike pauses music uploads for 30 days.');adminLoad('content');return;}
+    const dismissMusic=e.target.closest('[data-dismiss-music-report]');if(dismissMusic){if(!await verifyFounderAdmin())return alert('Founder verification failed.');const {error}=await yunexSupabase.rpc('abarox_review_music_report',{p_report_id:dismissMusic.dataset.dismissMusicReport,p_valid:false});if(error)alert(error.message);else adminLoad('content');return;}
+    const removeComment=e.target.closest('[data-remove-comment-report]');if(removeComment){if(!await verifyFounderAdmin())return alert('Founder verification failed.');if(!confirm('Remove this reported comment and its replies?'))return;const reportId=removeComment.dataset.removeCommentReport;const {error}=await yunexSupabase.rpc('abarox_review_comment_report',{p_report_id:reportId,p_remove:true});if(error)alert(error.message);else adminLoad('content');return;}
+    const dismissComment=e.target.closest('[data-dismiss-comment-report]');if(dismissComment){if(!await verifyFounderAdmin())return alert('Founder verification failed.');const {error}=await yunexSupabase.rpc('abarox_review_comment_report',{p_report_id:dismissComment.dataset.dismissCommentReport,p_remove:false});if(error)alert(error.message);else adminLoad('content');return;}
     const save=e.target.closest('[data-save-report]');if(save){const id=save.dataset.saveReport;const status=adminWorkspace.querySelector(`[data-report-status="${CSS.escape(id)}"]`)?.value;if(!await verifyFounderAdmin())return alert('Founder verification failed.');const {error}=await yunexSupabase.from('abarox_safety_reports').update({status,reviewed_by:FOUNDER_AUTH_ID,reviewed_at:new Date().toISOString()}).eq('id',id);if(error)alert('Status update failed: '+error.message);else alert('Report status updated.');return;}
     const evidence=e.target.closest('[data-show-evidence]');if(evidence){const id=evidence.dataset.showEvidence;const box=document.getElementById('evidence-'+id);const {data,error}=await yunexSupabase.from('abarox_safety_report_evidence').select('id,original_message_id,sender_id,message_body,message_created_at,captured_at').eq('report_id',id).order('captured_at',{ascending:true});if(box)box.innerHTML=error?`<div class="admin-warning">${adminEsc(error.message)}</div>`:(data||[]).map(x=>`<div class="admin-record"><small>Sender: ${adminEsc(x.sender_id)} · ${adminEsc(x.message_created_at)}</small><p>${adminEsc(x.message_body)}</p></div>`).join('')||'<div class="admin-empty">No message evidence attached.</div>';return;}
     const mark=e.target.closest('[data-mark-admin-read]');if(mark){const {error}=await yunexSupabase.from('abarox_admin_notifications').update({is_read:true}).eq('id',mark.dataset.markAdminRead);if(error)alert(error.message);else openAdminSection('notifications',true);return;}
@@ -685,20 +699,24 @@
     const preview = document.getElementById('preview');
     preview.innerHTML = '';
     if (!file) return;
-    const element = document.createElement(file.type.startsWith('video/') ? 'video' : 'img');
+    if (!file.type.startsWith('image/')) {
+      fileInput.value = '';
+      showPostMessage('Abhi sirf photo posts allowed hain. Video/Reels baad ke phase mein aayenge.', true);
+      return;
+    }
+    const element = document.createElement('img');
+    element.alt = 'Photo preview';
     element.src = URL.createObjectURL(file);
-    if (element.tagName === 'VIDEO') element.controls = true;
     preview.appendChild(element);
   });
 
-  const demoPost = document.getElementById('demoPost');
-  if (demoPost) demoPost.addEventListener('click', () => {
-    const message = document.getElementById('uploadMessage');
-    message.hidden = false;
-    message.textContent = fileInput.files.length
-      ? 'Local preview ready. This file has not been uploaded or published.'
-      : 'Choose a photo or video first to preview it.';
-  });
+  function showPostMessage(message, isError = false) {
+    const target = document.getElementById('uploadMessage');
+    if (!target) return;
+    target.hidden = false;
+    target.textContent = message;
+    target.classList.toggle('validation-error', !!isError);
+  }
 
   // Supabase Authentication integration. Existing non-auth YUNEX features remain unchanged.
   const registrationForm = document.getElementById('yunexRegisterForm');
@@ -721,6 +739,361 @@
     }
   } catch (error) {
     console.error('ABAROX Supabase initialization failed:', error);
+  }
+
+  // ABAROX photo posts: authenticated upload, privacy-aware feed, likes and profile grid.
+  const POST_BUCKET = 'abarox-posts';
+  const POST_MAX_BYTES = 15 * 1024 * 1024;
+  let postPublishBusy = false;
+
+  function extractPostHashtags(caption) {
+    return [...new Set((caption.match(/#[\p{L}\p{N}_]{2,40}/gu) || []).map(tag => tag.slice(1).toLowerCase()))].slice(0, 15);
+  }
+
+  async function getSignedPostPhoto(path) {
+    const { data, error } = await yunexSupabase.storage.from(POST_BUCKET).createSignedUrl(path, 3600);
+    if (error) throw error;
+    return data.signedUrl;
+  }
+
+  let selectedMusicFile = null;
+  let selectedMusicDuration = 0;
+  let editedPhotoBlob = null;
+  let photoEditorImage = null;
+  let photoEditorObjectUrl = null;
+  const photoEditorDefaults = { mode: 'natural', smooth: 0, brightness: 100, contrast: 100, saturation: 100, warmth: 0, sharpness: 0 };
+  let photoEditorValues = { ...photoEditorDefaults };
+
+  function updatePhotoEditorPreview() {
+    const previewImage = document.querySelector('#preview img');
+    if (!previewImage) return;
+    const v = photoEditorValues;
+    const modeFactor = v.mode === 'beauty' ? 0.035 : 0.018;
+    const blur = Math.max(0, v.smooth) * modeFactor;
+    previewImage.style.filter = `brightness(${v.brightness}%) contrast(${v.contrast}%) saturate(${v.saturation}%) sepia(${Math.max(0,v.warmth)/100}) hue-rotate(${Math.min(0,v.warmth)*0.35}deg) blur(${blur}px)`;
+    for (const [key, id] of Object.entries({smooth:'smoothValue',brightness:'brightnessValue',contrast:'contrastValue',saturation:'saturationValue',warmth:'warmthValue',sharpness:'sharpnessValue'})) {
+      const out=document.getElementById(id); if(out) out.textContent=String(v[key]);
+    }
+    document.querySelectorAll('[data-smooth-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.smoothMode===v.mode));
+  }
+
+  function resetPhotoEditor() {
+    photoEditorValues = { ...photoEditorDefaults };
+    const map={smooth:'smoothIntensity',brightness:'photoBrightness',contrast:'photoContrast',saturation:'photoSaturation',warmth:'photoWarmth',sharpness:'photoSharpness'};
+    Object.entries(map).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.value=photoEditorValues[key];});
+    editedPhotoBlob=null; updatePhotoEditorPreview();
+  }
+
+  function initPhotoEditorControls() {
+    const map={smooth:'smoothIntensity',brightness:'photoBrightness',contrast:'photoContrast',saturation:'photoSaturation',warmth:'photoWarmth',sharpness:'photoSharpness'};
+    Object.entries(map).forEach(([key,id])=>document.getElementById(id)?.addEventListener('input',e=>{photoEditorValues[key]=Number(e.target.value);editedPhotoBlob=null;updatePhotoEditorPreview();}));
+    document.querySelectorAll('[data-smooth-mode]').forEach(b=>b.addEventListener('click',()=>{photoEditorValues.mode=b.dataset.smoothMode;editedPhotoBlob=null;updatePhotoEditorPreview();}));
+    document.getElementById('resetPhotoEditor')?.addEventListener('click',resetPhotoEditor);
+  }
+  initPhotoEditorControls();
+
+  async function renderEditedPhotoBlob(file) {
+    if (!file || !photoEditorImage) return null;
+    const values=photoEditorValues;
+    const image=photoEditorImage;
+    const scale=Math.min(1, 4096/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas=document.createElement('canvas'); canvas.width=Math.max(1,Math.round(image.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const ctx=canvas.getContext('2d',{alpha:false});
+    const blur=Math.max(0,values.smooth)*(values.mode==='beauty'?0.035:0.018);
+    ctx.filter=`brightness(${values.brightness}%) contrast(${values.contrast}%) saturate(${values.saturation}%) sepia(${Math.max(0,values.warmth)/100}) hue-rotate(${Math.min(0,values.warmth)*0.35}deg)`;
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    if(blur>0){
+      const softened=document.createElement('canvas');softened.width=canvas.width;softened.height=canvas.height;
+      const sctx=softened.getContext('2d');sctx.filter=`blur(${Math.min(2.5,blur)}px)`;sctx.drawImage(canvas,0,0);ctx.save();ctx.globalAlpha=Math.min(.32,values.smooth/320);ctx.filter='none';ctx.drawImage(softened,0,0);ctx.restore();
+    }
+    // A restrained edge-contrast pass approximates sharpening without replacing the source original.
+    if(values.sharpness>0){ctx.save();ctx.globalAlpha=Math.min(.16,values.sharpness/650);ctx.globalCompositeOperation='overlay';ctx.filter='contrast(145%)';ctx.drawImage(canvas,0,0);ctx.restore();}
+    return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.94));
+  }
+
+  fileInput?.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    const preview = document.getElementById('preview');
+    preview.replaceChildren();
+    const editor=document.getElementById('photoEditor'); if(editor) editor.hidden=!file;
+    photoEditorImage=null; editedPhotoBlob=null;
+    if (photoEditorObjectUrl) URL.revokeObjectURL(photoEditorObjectUrl);
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { fileInput.value = ''; showPostMessage('Abhi sirf photo posts allowed hain. Video/Reels baad ke phase mein aayenge.', true); if(editor)editor.hidden=true; return; }
+    if(file.size>25*1024*1024){fileInput.value='';showPostMessage('Photo 25 MB se chhoti honi chahiye.',true);if(editor)editor.hidden=true;return;}
+    photoEditorObjectUrl=URL.createObjectURL(file);
+    const element = document.createElement('img'); element.alt = 'Photo preview'; element.src = photoEditorObjectUrl;
+    element.onload=()=>{if(element.naturalWidth<1080||element.naturalHeight<1080){fileInput.value='';preview.replaceChildren();if(editor)editor.hidden=true;showPostMessage('Full HD photo select karein: width aur height dono kam se kam 1080 px honi chahiye.',true);return;}photoEditorImage=element;updatePhotoEditorPreview();};
+    preview.appendChild(element); resetPhotoEditor();
+  });
+
+  document.getElementById('postMusicFile')?.addEventListener('change', async event=>{
+    const file=event.target.files?.[0]||null; selectedMusicFile=file; selectedMusicDuration=0;
+    const wrap=document.getElementById('postMusicPreview'),audio=document.getElementById('postMusicAudio'),name=document.getElementById('postMusicName');
+    if(!file){if(wrap)wrap.hidden=true;return;}
+    if(!file.type.startsWith('audio/')){event.target.value='';selectedMusicFile=null;showPostMessage('Audio file select karein.',true);return;}
+    if(file.size>10*1024*1024){event.target.value='';selectedMusicFile=null;showPostMessage('Audio file 10 MB se chhoti honi chahiye.',true);return;}
+    const url=URL.createObjectURL(file); if(audio){audio.src=url;audio.onloadedmetadata=()=>{selectedMusicDuration=Number(audio.duration)||0;if(selectedMusicDuration>60){event.target.value='';selectedMusicFile=null;audio.removeAttribute('src');audio.load();if(wrap)wrap.hidden=true;showPostMessage('Music clip 60 seconds ya usse chhota hona chahiye.',true);}else if(selectedMusicDuration>0){if(wrap)wrap.hidden=false;}};}
+    if(name)name.textContent=file.name;
+  });
+
+  async function publishPhotoPost() {
+    if (postPublishBusy) return;
+    const file = fileInput?.files?.[0];
+    const caption = document.getElementById('captionInput')?.value.trim() || '';
+    const categoryValue = document.getElementById('categoryInput')?.value || '';
+    const category = categoryValue === 'Choose a category' ? null : categoryValue;
+    if (!yunexSupabase) { showPostMessage('Supabase connection available nahi hai. Configuration check karein.', true); return; }
+    const { data: sessionResult, error: sessionError } = await yunexSupabase.auth.getSession();
+    const user = sessionResult?.session?.user;
+    if (sessionError || !user) { showPostMessage('Photo publish karne ke liye pehle ABAROX mein login karein.', true); return; }
+    if (!file) { showPostMessage('Pehle apne phone se ek photo select karein.', true); return; }
+    if (!file.type.startsWith('image/')) { showPostMessage('Abhi sirf photo posts allowed hain.', true); return; }
+    if (file.size > 25 * 1024 * 1024) { showPostMessage('Photo 25 MB se chhoti honi chahiye.', true); return; }
+    if(!photoEditorImage||photoEditorImage.naturalWidth<1080||photoEditorImage.naturalHeight<1080){showPostMessage('Full HD photo required: minimum 1080 × 1080 px.',true);return;}
+    if (selectedMusicFile && !document.getElementById('musicRightsConfirm')?.checked) { showPostMessage('Music publish karne se pehle copyright permission confirmation zaroori hai.', true); return; }
+    if (selectedMusicFile && (!selectedMusicDuration || selectedMusicDuration > 60)) { showPostMessage('Music clip 60 seconds ya usse chhota hona chahiye.', true); return; }
+    if(selectedMusicFile){const {data:creatorProfile,error:creatorError}=await yunexSupabase.from('profiles').select('music_suspended_until,music_violation_count').eq('id',user.id).maybeSingle();if(creatorError){showPostMessage('Music permission status verify nahi ho saka. Database update check karein.',true);return;}if(creatorProfile?.music_suspended_until&&new Date(creatorProfile.music_suspended_until)>new Date()){showPostMessage('Repeated valid copyright reports ke karan music upload temporarily paused hai.',true);return;}if(Number(creatorProfile?.music_violation_count||0)>0&&Number(creatorProfile?.music_violation_count||0)<3&&!confirm(`Your account has ${creatorProfile.music_violation_count} valid music copyright strike(s). Only upload audio you own or are licensed to use. A third valid strike pauses music uploads for 30 days. Continue?`))return;}
+
+    const button = document.getElementById('demoPost'); postPublishBusy = true;
+    if (button) { button.disabled = true; button.textContent = 'Publishing…'; }
+    showPostMessage('Photo securely upload ho rahi hai…');
+    const originalExt = file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const token=crypto.randomUUID();
+    const originalPath=`${user.id}/original/${token}.${originalExt}`;
+    const editedPath=`${user.id}/photos/${token}.jpg`;
+    const musicPath=selectedMusicFile?`${user.id}/music/${token}-${selectedMusicFile.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-70)}`:null;
+    const uploadedPaths=[];
+    try {
+      const {error:originalError}=await yunexSupabase.storage.from(POST_BUCKET).upload(originalPath,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
+      if(originalError)throw originalError; uploadedPaths.push(originalPath);
+      const needsEdit=Object.entries(photoEditorValues).some(([k,v])=>v!==photoEditorDefaults[k]);
+      let displayPath=originalPath;
+      if(needsEdit){
+        const blob=await renderEditedPhotoBlob(file);
+        if(!blob)throw new Error('Edited photo export nahi ho saka.');
+        const {error}=await yunexSupabase.storage.from(POST_BUCKET).upload(editedPath,blob,{contentType:'image/jpeg',upsert:false,cacheControl:'3600'});
+        if(error)throw error;uploadedPaths.push(editedPath);displayPath=editedPath;
+      }
+      if(selectedMusicFile){const {error}=await yunexSupabase.storage.from(POST_BUCKET).upload(musicPath,selectedMusicFile,{contentType:selectedMusicFile.type,upsert:false,cacheControl:'3600'});if(error)throw error;uploadedPaths.push(musicPath);}
+      const hashtags=extractPostHashtags(caption);
+      const postPayload={user_id:user.id,image_path:displayPath,original_image_path:originalPath,caption,hashtags,category,music_path:musicPath,music_title:selectedMusicFile?.name||null,music_duration: selectedMusicDuration||null};
+      const {error:insertError}=await yunexSupabase.from('abarox_posts').insert(postPayload);
+      if(insertError)throw insertError;
+      document.getElementById('captionInput').value='';document.getElementById('categoryInput').selectedIndex=0;fileInput.value='';document.getElementById('preview').replaceChildren();document.getElementById('photoEditor').hidden=true;
+      const musicInput=document.getElementById('postMusicFile');if(musicInput)musicInput.value='';selectedMusicFile=null;selectedMusicDuration=0;const musicWrap=document.getElementById('postMusicPreview');if(musicWrap)musicWrap.hidden=true;const rights=document.getElementById('musicRightsConfirm');if(rights)rights.checked=false;resetPhotoEditor();
+      showPostMessage('Photo successfully publish ho gayi!');await loadPhotoFeed();await loadCurrentUserPhotoPosts(user);renderView('feed');
+    } catch (error) {
+      if(uploadedPaths.length)await yunexSupabase.storage.from(POST_BUCKET).remove(uploadedPaths).catch(()=>{});
+      console.error('ABAROX photo publish failed:',error);showPostMessage(error?.message||'Photo publish nahi ho saki. Database migration aur Storage policies check karein.',true);
+    } finally {postPublishBusy=false;if(button){button.disabled=false;button.textContent='Publish photo';}}
+  }
+
+  if (document.getElementById('demoPost')) document.getElementById('demoPost').addEventListener('click', publishPhotoPost);
+
+  function createPostCard(post, profile, imageUrl, liked, likeCount, musicUrl = null) {
+    const article = document.createElement('article');
+    article.className = 'post panel real-post-card'; article.dataset.postId=post.id;
+    const head = document.createElement('div'); head.className = 'post-head';
+    const avatar = document.createElement('div'); avatar.className = 'userpic'; avatar.textContent = (profile?.full_name || 'A').split(/\s+/).map(x => x[0]).join('').slice(0,2).toUpperCase();
+    const author = document.createElement('div'); author.className = 'post-user-text';
+    const name = document.createElement('b'); name.textContent = profile?.full_name || 'ABAROX User';
+    const handle = document.createElement('small'); handle.textContent = `@${profile?.username || 'user'} · ${new Date(post.created_at).toLocaleString()}`;
+    author.append(name, handle); head.append(avatar, author);
+    const image = document.createElement('img'); image.className = 'real-post-image'; image.src = imageUrl; image.alt = 'ABAROX photo post'; image.loading = 'lazy';
+    const actions = document.createElement('div'); actions.className = 'post-actions';
+    const like = document.createElement('button'); like.type = 'button'; like.className = `post-like-button${liked ? ' liked' : ''}`; like.innerHTML = `${liked ? '♥' : '♡'} <span>${likeCount} Like${likeCount === 1 ? '' : 's'}</span>`;
+    like.addEventListener('click', () => togglePostLike(post, like));
+    actions.append(like);
+    const caption = document.createElement('p'); caption.className = 'caption';
+    const captionAuthor = document.createElement('b'); captionAuthor.textContent = `${profile?.full_name || 'ABAROX User'} `;
+    caption.append(captionAuthor, document.createTextNode(post.caption || ''));
+    article.append(head, image, actions, caption);
+    if(musicUrl){const audioWrap=document.createElement('div');audioWrap.className='post-music-player';const label=document.createElement('span');label.textContent='♫ '+(post.music_title||'Post music');const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=musicUrl;audioWrap.append(label,audio);if(currentProfileAuthUser?.id&&currentProfileAuthUser.id!==post.user_id){const reportMusic=document.createElement('button');reportMusic.type='button';reportMusic.className='music-report-button';reportMusic.textContent='Report music';reportMusic.addEventListener('click',async()=>{const reason=prompt('Copyright / permission report reason:','I own the rights or represent the rights holder');if(!reason)return;const details=prompt('Additional details or proof link (optional):','')||null;const {error}=await yunexSupabase.from('abarox_music_reports').insert({post_id:post.id,reporter_id:currentProfileAuthUser.id,reason:reason.slice(0,120),details:details?.slice(0,1500)||null});if(error)alert(error.code==='23505'?'You have already reported this post music.':error.message);else alert('Music report sent to ABAROX Admin for review.');});audioWrap.append(reportMusic);}article.append(audioWrap);}
+    if (Array.isArray(post.hashtags) && post.hashtags.length) {
+      const tags = document.createElement('p'); tags.className = 'post-hashtags';
+      post.hashtags.forEach(tag => { const link = document.createElement('button'); link.type = 'button'; link.textContent = `#${tag}`; link.addEventListener('click', () => loadPhotoFeed(tag)); tags.append(link); });
+      article.append(tags);
+    }
+    const commentPanel=document.createElement('section');commentPanel.className='post-comments';commentPanel.dataset.postComments=post.id;
+    const commentHeading=document.createElement('b');commentHeading.className='comment-heading';commentHeading.textContent='Comments';
+    const commentList=document.createElement('div');commentList.className='comment-list';commentList.textContent='Loading comments…';
+    const composer=document.createElement('form');composer.className='comment-composer';
+    const commentInput=document.createElement('input');commentInput.type='text';commentInput.maxLength=2000;commentInput.placeholder='Write a comment…';commentInput.required=true;
+    const send=document.createElement('button');send.type='submit';send.textContent='Send';composer.append(commentInput,send);
+    composer.addEventListener('submit',async event=>{event.preventDefault();await submitPostComment(post,commentInput,composer.dataset.replyTo||null,commentList);});
+    commentPanel.append(commentHeading,commentList,composer);article.append(commentPanel);
+    loadPostComments(post,commentList);
+    return article;
+  }
+
+  async function togglePostLike(post, button) {
+    const { data: sessionData } = await yunexSupabase.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) { showPostMessage('Like karne ke liye login karein.', true); return; }
+    button.disabled = true;
+    try {
+      const { data: existing, error: findError } = await yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id', post.id).eq('user_id', user.id).maybeSingle();
+      if (findError) throw findError;
+      if (existing) {
+        const { error } = await yunexSupabase.from('abarox_post_likes').delete().eq('post_id', post.id).eq('user_id', user.id);
+        if (error) throw error;
+      } else {
+        const { error } = await yunexSupabase.from('abarox_post_likes').insert({ post_id: post.id, user_id: user.id });
+        if (error) throw error;
+        for (const tag of (post.hashtags || [])) {
+          const { data: interest } = await yunexSupabase.from('abarox_hashtag_interests').select('score').eq('user_id', user.id).eq('hashtag', tag).maybeSingle();
+          const nextScore = Number(interest?.score || 0) + 1;
+          await yunexSupabase.from('abarox_hashtag_interests').upsert({ user_id: user.id, hashtag: tag, score: nextScore, updated_at: new Date().toISOString() }, { onConflict: 'user_id,hashtag' });
+        }
+      }
+      await loadPhotoFeed();
+    } catch (error) {
+      console.warn('Post like update failed:', error);
+      button.disabled = false;
+      showPostMessage(error?.message || 'Like update nahi ho saka.', true);
+    }
+  }
+
+  async function loadPostComments(post, box) {
+    if(!box||!yunexSupabase)return;
+    try{
+      const {data:comments,error}=await yunexSupabase.from('abarox_post_comments').select('id,post_id,user_id,parent_comment_id,body,created_at').eq('post_id',post.id).order('created_at',{ascending:true}).limit(100);
+      if(error)throw error;
+      const rows=comments||[];const heading=box.parentElement?.querySelector('.comment-heading');if(heading)heading.textContent=`Comments (${rows.length})`;if(!rows.length){box.textContent='No comments yet. Be the first to comment.';return;}
+      const ids=[...new Set(rows.map(x=>x.user_id))];const [{data:profiles},{data:likes},{data:sessionData}]=await Promise.all([
+        yunexSupabase.from('profiles').select('id,full_name,username').in('id',ids),
+        yunexSupabase.from('abarox_comment_likes').select('comment_id,user_id').in('comment_id',rows.map(x=>x.id)),
+        yunexSupabase.auth.getSession()
+      ]);
+      const me=sessionData?.session?.user?.id;const profileMap=new Map((profiles||[]).map(x=>[x.id,x]));const likeRows=likes||[];
+      box.replaceChildren();
+      const roots=rows.filter(x=>!x.parent_comment_id);const byParent=new Map();rows.filter(x=>x.parent_comment_id).forEach(x=>{if(!byParent.has(x.parent_comment_id))byParent.set(x.parent_comment_id,[]);byParent.get(x.parent_comment_id).push(x);});
+      const renderOne=(item,depth=0)=>{
+        const row=document.createElement('div');row.className='comment-row'+(depth?' comment-reply':'');
+        const p=profileMap.get(item.user_id);const title=document.createElement('b');title.textContent=p?.full_name||'ABAROX User';
+        const body=document.createElement('p');body.textContent=item.body;
+        const actions=document.createElement('div');actions.className='comment-actions';
+        const like=document.createElement('button');like.type='button';const liked=likeRows.some(x=>x.comment_id===item.id&&x.user_id===me);const count=likeRows.filter(x=>x.comment_id===item.id).length;like.textContent=`${liked?'♥':'♡'} ${count}`;like.addEventListener('click',async()=>{like.disabled=true;try{if(liked){const {error}=await yunexSupabase.from('abarox_comment_likes').delete().eq('comment_id',item.id).eq('user_id',me);if(error)throw error;}else{const {error}=await yunexSupabase.from('abarox_comment_likes').insert({comment_id:item.id,user_id:me});if(error)throw error;}await loadPostComments(post,box);}catch(e){alert(e.message);like.disabled=false;}});
+        const reply=document.createElement('button');reply.type='button';reply.textContent='Reply';reply.addEventListener('click',()=>{const form=box.parentElement.querySelector('.comment-composer');if(form){form.dataset.replyTo=item.id;const input=form.querySelector('input');input.placeholder=`Reply to ${p?.full_name||'user'}…`;input.focus();}});
+        actions.append(like,reply);
+        if(item.user_id===me){const del=document.createElement('button');del.type='button';del.textContent='Delete';del.addEventListener('click',async()=>{if(!confirm('Delete this comment?'))return;const {error}=await yunexSupabase.from('abarox_post_comments').delete().eq('id',item.id);if(error)alert(error.message);else loadPostComments(post,box);});actions.append(del);}else{const report=document.createElement('button');report.type='button';report.textContent='Report';report.addEventListener('click',async()=>{const reason=prompt('Report reason (harassment, spam, inappropriate, other):','inappropriate');if(!reason)return;const {data:auth}=await yunexSupabase.auth.getSession();const {error}=await yunexSupabase.from('abarox_comment_reports').insert({comment_id:item.id,reporter_id:auth.session.user.id,reason:reason.slice(0,80)});if(error)alert(error.message);else alert('Report submitted to ABAROX safety team.');});actions.append(report);}
+        row.append(title,body,actions);box.append(row);(byParent.get(item.id)||[]).forEach(child=>renderOne(child,depth+1));
+      };
+      roots.forEach(x=>renderOne(x));
+    }catch(error){console.warn('Comments unavailable:',error.message);box.textContent='Comments unavailable. Apply the Photo Posts database update first.';}
+  }
+
+  async function submitPostComment(post,input,replyTo,box){
+    const body=input.value.trim();if(!body)return;
+    const {data:sessionData}=await yunexSupabase.auth.getSession();const user=sessionData?.session?.user;if(!user){showPostMessage('Comment karne ke liye login karein.',true);return;}
+    const {error}=await yunexSupabase.from('abarox_post_comments').insert({post_id:post.id,user_id:user.id,parent_comment_id:replyTo,body});
+    if(error){showPostMessage(error.message,true);return;}
+    input.value='';const form=input.closest('form');if(form){form.dataset.replyTo='';input.placeholder='Write a comment…';}
+    await loadPostComments(post,box);
+  }
+
+  const recordedPostViews=new Set();let postViewObserver=null;const pendingPostViewTimers=new Map();
+  function observePostViews(container,userId){
+    if(postViewObserver)postViewObserver.disconnect();pendingPostViewTimers.forEach(timer=>clearTimeout(timer));pendingPostViewTimers.clear();
+    if(!('IntersectionObserver'in window))return;
+    postViewObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
+      const postId=entry.target.dataset.postId;if(!postId||recordedPostViews.has(postId))return;
+      if(entry.isIntersecting&&entry.intersectionRatio>=.65&&!pendingPostViewTimers.has(postId)){
+        const timer=setTimeout(()=>{pendingPostViewTimers.delete(postId);if(recordedPostViews.has(postId))return;recordedPostViews.add(postId);yunexSupabase.from('abarox_post_views').insert({post_id:postId,viewer_id:userId}).then(({error})=>{if(error&&error.code!=='23505')console.warn('Post view not recorded:',error.message);});},2000);pendingPostViewTimers.set(postId,timer);
+      }else if(!entry.isIntersecting||entry.intersectionRatio<.65){const timer=pendingPostViewTimers.get(postId);if(timer)clearTimeout(timer);pendingPostViewTimers.delete(postId);}
+    }),{root:container,threshold:[.65]});
+    container.querySelectorAll('.real-post-card').forEach(card=>postViewObserver.observe(card));
+  }
+
+  let postFeedRealtimeChannel=null;
+  function subscribePhotoFeedRealtime(userId){
+    if(!yunexSupabase||!userId)return;
+    if(postFeedRealtimeChannel)yunexSupabase.removeChannel(postFeedRealtimeChannel);
+    postFeedRealtimeChannel=yunexSupabase.channel('abarox-photo-feed-'+userId)
+      .on('postgres_changes',{event:'*',schema:'public',table:'abarox_posts'},()=>loadPhotoFeed())
+      .on('postgres_changes',{event:'*',schema:'public',table:'abarox_post_likes'},()=>loadPhotoFeed())
+      .on('postgres_changes',{event:'*',schema:'public',table:'abarox_post_comments'},()=>loadPhotoFeed())
+      .subscribe();
+  }
+
+  async function loadPhotoFeed(hashtag = null) {
+    const container = document.getElementById('realPostFeed');
+    if (!container || !yunexSupabase) return;
+    const { data: sessionData } = await yunexSupabase.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) { container.innerHTML = '<p class="notice">Login karke ABAROX community posts dekhein.</p>'; return; }
+    container.innerHTML = '<p class="notice">Posts load ho rahi hain…</p>';
+    try {
+      let query = yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,created_at').order('created_at', { ascending: false }).limit(40);
+      if (hashtag) query = query.contains('hashtags', [hashtag]);
+      const { data: posts, error } = await query;
+      if (error) throw error;
+      if (!posts?.length) { container.innerHTML = `<p class="notice">${hashtag ? `#${hashtag} ke liye abhi koi post nahi hai.` : 'Abhi koi photo post nahi hai. Pehli photo share karein!'}</p>`; return; }
+      const ids = [...new Set(posts.map(post => post.user_id))];
+      const postIds = posts.map(post => post.id);
+      const [{ data: profiles }, { data: likes }, { data: myLikes }, { data: interests }] = await Promise.all([
+        yunexSupabase.from('profiles').select('id,full_name,username').in('id', ids),
+        yunexSupabase.from('abarox_post_likes').select('post_id').in('post_id', postIds),
+        yunexSupabase.from('abarox_post_likes').select('post_id').eq('user_id', user.id).in('post_id', postIds),
+        yunexSupabase.from('abarox_hashtag_interests').select('hashtag,score').eq('user_id', user.id)
+      ]);
+      const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+      const counts = new Map(); (likes || []).forEach(row => counts.set(row.post_id, (counts.get(row.post_id) || 0) + 1));
+      const mine = new Set((myLikes || []).map(row => row.post_id));
+      const interestMap = new Map((interests || []).map(item => [String(item.hashtag).toLowerCase(), Number(item.score) || 0]));
+      // Mix personalized hashtag matches with newest posts; freshness remains the default order.
+      let orderedPosts = posts;
+      if (!hashtag && interestMap.size) {
+        const ranked = posts.map((post, index) => ({ post, index, score: (post.hashtags || []).reduce((sum, tag) => sum + (interestMap.get(String(tag).toLowerCase()) || 0), 0) }))
+          .filter(item => item.score > 0 && item.post.user_id !== user.id && !mine.has(item.post.id)).sort((a,b) => b.score - a.score || a.index - b.index);
+        const recommendations = []; const seenCreators = new Set();
+        ranked.forEach(item => { if (!seenCreators.has(item.post.user_id)) { recommendations.push(item.post); seenCreators.add(item.post.user_id); } });
+        const recSet = new Set(recommendations.map(post => post.id));
+        const latest = posts.filter(post => !recSet.has(post.id));
+        orderedPosts = [];
+        let ri = 0, li = 0;
+        while (ri < recommendations.length || li < latest.length) {
+          for (let n = 0; n < 2 && ri < recommendations.length; n++) orderedPosts.push(recommendations[ri++]);
+          if (li < latest.length) orderedPosts.push(latest[li++]);
+          if (!recommendations.length && li < latest.length) orderedPosts.push(latest[li++]);
+        }
+      }
+      const cards = await Promise.all(orderedPosts.map(async post => ({ post, url: await getSignedPostPhoto(post.image_path), musicUrl: post.music_path ? await getSignedPostPhoto(post.music_path).catch(()=>null) : null })));
+      container.replaceChildren(...cards.map(({post,url,musicUrl}) => createPostCard(post, profileMap.get(post.user_id), url, mine.has(post.id), counts.get(post.id) || 0, musicUrl)));
+      observePostViews(container, user.id);
+      const status = document.getElementById('feedStatus'); if (status) status.textContent = hashtag ? `#${hashtag}` : '● LATEST + FOR YOU';
+    } catch (error) {
+      console.error('ABAROX feed load failed:', error);
+      container.innerHTML = '<p class="notice">Posts load nahi ho paayi. Storage aur posts policies check karein.</p>';
+    }
+  }
+
+  async function refreshHashtagSuggestions(){
+    const box=document.getElementById('hashtagSuggestions');if(!box||!yunexSupabase)return;
+    try{const {data}=await yunexSupabase.from('abarox_posts').select('hashtags').order('created_at',{ascending:false}).limit(40);const counts=new Map();(data||[]).forEach(row=>(row.hashtags||[]).forEach(tag=>counts.set(tag,(counts.get(tag)||0)+1)));const tags=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);box.replaceChildren();if(!tags.length)return;const label=document.createElement('small');label.textContent='Suggested hashtags';box.append(label);tags.forEach(([tag])=>{const b=document.createElement('button');b.type='button';b.textContent='#'+tag;b.addEventListener('click',()=>{const input=document.getElementById('captionInput');if(!input)return;const start=input.selectionStart,end=input.selectionEnd;const before=input.value.slice(0,start),after=input.value.slice(end);input.value=before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' '+after;input.focus();input.selectionStart=input.selectionEnd=(before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' ').length;});box.append(b);});}catch(e){console.warn('Hashtag suggestions unavailable:',e.message);}
+  }
+  document.getElementById('captionInput')?.addEventListener('focus',refreshHashtagSuggestions);
+  document.getElementById('hashtagExploreButton')?.addEventListener('click',()=>{const input=document.getElementById('hashtagExploreSearch');const tag=(input?.value||'').trim().replace(/^#/,'').toLowerCase();if(!tag)return alert('Hashtag type karein.');loadPhotoFeed(tag);renderView('feed');});
+  document.getElementById('hashtagExploreSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('hashtagExploreButton')?.click();}});
+
+  async function loadCurrentUserPhotoPosts(user) {
+    const grid = document.getElementById('founderPostGrid');
+    const empty = document.getElementById('founderEmptyState');
+    if (!grid || !user || !yunexSupabase) return;
+    try {
+      const { data: posts, error } = await yunexSupabase.from('abarox_posts').select('id,user_id,image_path,caption,hashtags,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(60);
+      if (error) throw error;
+      grid.replaceChildren();
+      if (posts?.length) {
+        for (const post of posts) {
+          const url = await getSignedPostPhoto(post.image_path);
+          const img = document.createElement('img'); img.src = url; img.alt = post.caption || 'My ABAROX post'; img.loading = 'lazy'; grid.append(img);
+        }
+      }
+      if (empty) empty.hidden = !!posts?.length;
+      const stat = document.querySelector('#profile .founder-stats b'); if (stat) stat.textContent = String(posts?.length || 0);
+    } catch (error) { console.warn('Could not load profile posts:', error.message); }
   }
 
   function setAuthFeedback(element, message, isError = false) {
@@ -993,6 +1366,8 @@
     }
     refreshYunexId(user);
     loadCurrentAccountProfile(user);
+    if (user) { loadPhotoFeed(); loadCurrentUserPhotoPosts(user); subscribePhotoFeedRealtime(user.id); }
+    else { if(postFeedRealtimeChannel&&yunexSupabase)yunexSupabase.removeChannel(postFeedRealtimeChannel);postFeedRealtimeChannel=null;const feed = document.getElementById('realPostFeed'); if (feed) feed.innerHTML = '<p class="notice">Login karke ABAROX community posts dekhein.</p>'; }
   }
 
   function enterHomeAfterAuth() {
@@ -1196,7 +1571,7 @@
 
   function setDemoProfileStats(profile) {
     const stats = document.querySelectorAll('#demoProfile .demo-profile-stats b');
-    if (stats[0]) stats[0].textContent = '0'; // Posts table has not been created yet.
+    if (stats[0]) stats[0].textContent = '…'; // Replaced by the privacy-filtered posts query below.
     if (stats[1]) stats[1].textContent = String(profile.follower_count ?? 0);
     if (stats[2]) stats[2].textContent = String(profile.following_count ?? 0);
   }
@@ -1299,6 +1674,14 @@
     }
   }
 
+  async function loadSearchedProfilePosts(profile){
+    const grid=document.getElementById('demoPostGrid'),empty=document.getElementById('demoPostEmpty');if(!grid||!yunexSupabase)return;
+    grid.replaceChildren();if(profile?.is_private&&!profile?.abarox_id){if(empty){empty.hidden=false;const text=document.getElementById('demoEmptyText');if(text)text.textContent='Private account. Accepted followers can view posts.';}const stat=document.querySelector('#demoProfile .demo-profile-stats b');if(stat)stat.textContent='—';return;}
+    try{const {data:posts,error}=await yunexSupabase.from('abarox_posts').select('id,image_path,caption,created_at').eq('user_id',profile.profile_id).order('created_at',{ascending:false}).limit(60);if(error)throw error;const rows=posts||[];const stat=document.querySelector('#demoProfile .demo-profile-stats b');if(stat)stat.textContent=String(rows.length);if(empty){empty.hidden=rows.length>0;const text=document.getElementById('demoEmptyText');if(text)text.textContent=rows.length?'':'No photo posts yet.';}if(!rows.length)return;
+      for(const post of rows){const url=await getSignedPostPhoto(post.image_path);const img=document.createElement('img');img.src=url;img.alt=post.caption||'ABAROX photo post';img.loading='lazy';img.addEventListener('click',()=>{loadPhotoFeed();renderView('feed');});grid.append(img);}
+    }catch(error){console.warn('Searched profile posts unavailable:',error.message);if(empty){empty.hidden=false;const text=document.getElementById('demoEmptyText');if(text)text.textContent='Posts could not be loaded. Check account access and database update.';}}
+  }
+
   async function openSearchedProfile(profile) {
     if (!profile || !profile.profile_id) return;
     activeSearchedProfile = { ...profile, viewer_can_message: !profile.is_private || !!profile.abarox_id };
@@ -1363,6 +1746,7 @@
         if (idEl) idEl.parentElement.hidden = false;
       } else if (error) console.warn('Profile detail read was limited by RLS:', error.message);
     }
+    await loadSearchedProfilePosts(profile);
     activeDemoUser={name,handle:'@'+(profile.username||'user')};
     updateChatHeaderIdentity();
     const chatAvatar = document.getElementById('chatAvatar');
