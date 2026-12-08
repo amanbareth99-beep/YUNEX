@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20261208-posts2">
+  <link rel="stylesheet" href="style.css?v=20261208-update13">
 </head>
 <body>
   <header class="topbar">
@@ -54,12 +54,9 @@
     <section id="explore" class="view">
       <p class="eyebrow">FIND YOUR PEOPLE</p><h2>Explore</h2>
       <input class="search" id="exploreSearch" placeholder="Search username or ABAROX ID (e.g. @amanbareth / ABX-000001)…" autocomplete="off">
-      <div class="hashtag-explore-row"><input class="search" id="hashtagExploreSearch" placeholder="Search posts by #hashtag…" autocomplete="off"><button type="button" class="secondary" id="hashtagExploreButton">Search</button></div>
       <div id="exploreSearchResults" class="explore-search-results" aria-live="polite">Username ya ABAROX ID se search karein.</div>
-      <div class="category-grid">
-        <button>🎭<b>Comedy</b></button><button>💃<b>Dancing</b></button><button>🎤<b>Singing</b></button><button>🎮<b>Gaming</b></button><button>🎨<b>Art</b></button><button>🌟<b>Talent</b></button>
-      </div>
-      <div class="notice">Search public profiles by username or ABAROX ID. Private profiles are shown only when your account has permission to view them.</div>
+      <div class="section-heading explore-discovery-heading"><div><p class="eyebrow">DISCOVER</p><h3>Public posts</h3></div></div>
+      <div id="explorePostFeed" class="explore-post-feed" aria-live="polite"><p class="notice">Public posts yahan dikhenge.</p></div>
     </section>
 
     <section id="upload" class="view">
@@ -67,20 +64,28 @@
       <div class="panel form-panel">
         <label class="upload-box" for="mediaFile"><span class="upload-icon">＋</span><b>Select a photo</b><small>Photo posts only · Original image is preserved</small></label>
         <input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-        <div id="preview" class="preview"></div>
         <section id="photoEditor" class="photo-editor" hidden aria-label="Photo editor">
-          <div class="photo-editor-heading"><b>Photo Editor</b><button type="button" class="editor-reset" id="resetPhotoEditor">Reset</button></div>
-          <div class="editor-mode-row" role="group" aria-label="Skin smooth mode"><button type="button" class="editor-mode selected" data-smooth-mode="natural">Natural Smooth</button><button type="button" class="editor-mode" data-smooth-mode="beauty">Beauty Smooth</button></div>
-          <label class="editor-range">Smooth intensity <output id="smoothValue">0</output><input id="smoothIntensity" type="range" min="0" max="100" value="0"></label>
+          <div class="photo-editor-heading"><b>ABAROX Photo Studio</b><div><button type="button" class="editor-history" id="undoPhotoEdit">Undo</button> <button type="button" class="editor-history" id="redoPhotoEdit">Redo</button> <button type="button" class="editor-compare" id="comparePhotoOriginal">Compare Original</button> <button type="button" class="editor-reset" id="resetPhotoEditor">Reset</button></div></div>
+          <div id="preview" class="preview photo-studio-preview"></div>
+          <label class="frame-ratio-control editor-control-group" data-editor-group="crop">Post frame<select id="postFrameRatio"><option value="auto">Auto fit</option><option value="portrait">Portrait · 4:5</option><option value="square">Square · 1:1</option><option value="landscape">Landscape · 16:9</option></select></label>
+          <div class="editor-controls editor-control-group" data-editor-group="crop"><label>Rotate <output id="rotationValue">0</output><input id="postPhotoRotation" type="range" min="-180" max="180" step="1" value="0"></label><label>Horizontal position <output id="frameXValue">50</output><input id="framePositionX" type="range" min="0" max="100" value="50"></label><label>Vertical position <output id="frameYValue">50</output><input id="framePositionY" type="range" min="0" max="100" value="50"></label></div>
+          <div class="photo-studio-toolbar" role="tablist" aria-label="Photo editing tools"><button type="button" data-editor-tab="crop">Crop</button><button type="button" class="selected" data-editor-tab="light">Light</button><button type="button" data-editor-tab="color">Color</button><button type="button" data-editor-tab="effects">Effects</button><button type="button" data-editor-tab="detail">Detail</button><button type="button" data-editor-tab="filter">Filters</button></div>
+          <div class="editor-filter-row editor-control-group" data-editor-group="filter" role="group" aria-label="Photo filters"><button type="button" data-filter-preset="natural">Natural</button><button type="button" data-filter-preset="vivid">Vivid</button><button type="button" data-filter-preset="warm">Warm</button><button type="button" data-filter-preset="mono">Mono</button><button type="button" data-filter-preset="cool">Cool</button></div>
+          <div class="editor-mode-row editor-control-group" data-editor-group="effects" role="group" aria-label="Skin smooth mode"><button type="button" class="editor-mode selected" data-smooth-mode="natural">Natural Smooth</button><button type="button" class="editor-mode" data-smooth-mode="beauty">Beauty Smooth</button></div>
+          <label class="editor-range editor-control-group" data-editor-group="effects">Smooth intensity <output id="smoothValue">0</output><input id="smoothIntensity" type="range" min="0" max="100" value="0"></label>
           <div class="editor-controls">
-            <label>Brightness <output id="brightnessValue">100</output><input id="photoBrightness" type="range" min="50" max="150" value="100"></label>
-            <label>Contrast <output id="contrastValue">100</output><input id="photoContrast" type="range" min="50" max="150" value="100"></label>
-            <label>Saturation <output id="saturationValue">100</output><input id="photoSaturation" type="range" min="0" max="200" value="100"></label>
-            <label>Warmth <output id="warmthValue">0</output><input id="photoWarmth" type="range" min="-50" max="50" value="0"></label>
-            <label>Sharpness <output id="sharpnessValue">0</output><input id="photoSharpness" type="range" min="0" max="100" value="0"></label>
+            <label class="editor-control-group" data-editor-group="light">Brightness <output id="brightnessValue">100</output><input id="photoBrightness" type="range" min="50" max="150" value="100"></label>
+            <label class="editor-control-group" data-editor-group="light">Contrast <output id="contrastValue">100</output><input id="photoContrast" type="range" min="50" max="150" value="100"></label>
+            <label class="editor-control-group" data-editor-group="color">Saturation <output id="saturationValue">100</output><input id="photoSaturation" type="range" min="0" max="200" value="100"></label>
+            <label class="editor-control-group" data-editor-group="color">Warmth <output id="warmthValue">0</output><input id="photoWarmth" type="range" min="-50" max="50" value="0"></label>
+            <label class="editor-control-group" data-editor-group="detail">Sharpness <output id="sharpnessValue">0</output><input id="photoSharpness" type="range" min="0" max="100" value="0"></label>
           </div>
           <p class="tiny muted">Original photo is preserved separately. Smooth is a subtle whole-image softening effect, not AI skin detection.</p>
+          <button type="button" class="primary full" id="continuePostDetails">Continue to Post Details</button>
         </section>
+        <div id="postDetailsPanel" hidden>
+        <button type="button" class="secondary full" id="backToPhotoEditor">← Back to Photo Studio</button>
+        <p class="eyebrow">POST DETAILS</p>
         <label>Caption<textarea id="captionInput" rows="3" placeholder="Write something about your post… #ABAROX"></textarea></label>
         <div id="hashtagSuggestions" class="hashtag-suggestions" aria-label="Hashtag suggestions"></div>
         <label>Category<select id="categoryInput"><option>Choose a category</option><option>Comedy</option><option>Dancing</option><option>Singing</option><option>Gaming</option><option>Art</option><option>Other</option></select></label>
@@ -91,6 +96,7 @@
         <p class="tiny muted">Add hashtags in your caption, for example #ABAROX #Photography. Photos are uploaded privately and shown according to account privacy. Likes, comments and replies are subject to privacy rules.</p>
         <button class="primary full" id="demoPost" type="button">Publish photo</button>
         <p id="uploadMessage" class="notice" hidden></p>
+        </div>
       </div>
     </section>
 
@@ -288,6 +294,6 @@
   <footer>© 2026 ABAROX <span>Built to create something bigger.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js?v=20261208-posts2"></script>
+  <script src="script.js?v=20261208-update13"></script>
 </body>
 </html>
