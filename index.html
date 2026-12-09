@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20261209-feed-chat">
+  <link rel="stylesheet" href="style.css?v=20261209-chat-navfix">
 </head>
 <body>
   <header class="topbar">
@@ -16,9 +16,9 @@
 
   <nav class="tabs" aria-label="Main navigation">
       <button class="tab active" data-view="feed">⌂ <span>Home</span></button>
-      <button class="tab chat-nav-tab" id="openChatList" type="button" aria-label="Open chats" title="Chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 0 1 10.5 7H12a8 8 0 0 1 8 4.5Z"/><path d="M8 12h8M8 15h5"/></svg><span>Chat</span><i class="chat-nav-unread" id="chatNavUnread" hidden></i></button>
-      <button class="tab create-tab" data-view="upload">＋ <span>Create</span></button>
       <button class="tab" data-view="competition">♛ <span>Compete</span></button>
+      <button class="tab create-tab" data-view="upload">＋ <span>Create</span></button>
+      <button class="tab chat-nav-tab" id="openChatList" type="button" aria-label="Open chats" title="Chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 0 1 10.5 7H12a8 8 0 0 1 8 4.5Z"/><path d="M8 12h8M8 15h5"/></svg><span>Chat</span><i class="chat-nav-unread" id="chatNavUnread" hidden></i></button>
       <button class="tab profile-nav-tab" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6"/></svg><span>Profile</span></button>
     </nav>
 
@@ -306,6 +306,6 @@
   <footer>© 2026 ABAROX <span>Built to create something bigger.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js?v=20261209-feed-chat"></script>
+  <script src="script.js?v=20261209-chat-navfix"></script>
 </body>
 </html>
