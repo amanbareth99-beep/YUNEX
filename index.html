@@ -6,17 +6,17 @@
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20261208-posts2">
+  <link rel="stylesheet" href="style.css?v=20261209-feed-chat">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="ABAROX home"><img class="brand-logo" src="assets/reactions/abarox-symbol.png" alt="ABAROX logo"><span class="brand-copy"><b>ABAROX</b><small class="tagline">CONNECT. CREATE. WIN.</small></span></a>
-    <div class="topbar-right"><button class="feed-chat-button topbar-chat-button" id="openChatList" type="button" aria-label="Open chats" title="Chats">💬</button><button class="notification-shortcut" id="notificationsButton" type="button" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-indicator" aria-hidden="true"></span></button></div>
+    <div class="topbar-right"><button class="notification-shortcut" id="notificationsButton" type="button" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-indicator" aria-hidden="true"></span></button></div>
   </header>
 
   <nav class="tabs" aria-label="Main navigation">
       <button class="tab active" data-view="feed">⌂ <span>Home</span></button>
-      <button class="tab" data-view="explore">⌕ <span>Explore</span></button>
+      <button class="tab chat-nav-tab" id="openChatList" type="button" aria-label="Open chats" title="Chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 0 1 10.5 7H12a8 8 0 0 1 8 4.5Z"/><path d="M8 12h8M8 15h5"/></svg><span>Chat</span><i class="chat-nav-unread" id="chatNavUnread" hidden></i></button>
       <button class="tab create-tab" data-view="upload">＋ <span>Create</span></button>
       <button class="tab" data-view="competition">♛ <span>Compete</span></button>
       <button class="tab profile-nav-tab" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.5-4 3.2-6 7.5-6s7 2 7.5 6"/></svg><span>Profile</span></button>
@@ -76,6 +76,7 @@
               <div class="photo-compare-hint" id="photoCompareHint" hidden>Original photo</div>
               <button type="button" class="photo-tools-toggle" id="photoToolsToggle" aria-label="Show editing tools" hidden>＋</button>
             </div>
+            <div class="photo-ratio-picker" id="photoRatioPicker" role="group" aria-label="Photo frame ratio"><span>Frame</span><button type="button" data-photo-ratio="portrait" class="selected">Portrait</button><button type="button" data-photo-ratio="square">Square</button><button type="button" data-photo-ratio="landscape">Landscape</button></div>
             <div class="photo-studio-tools" id="photoStudioTools">
               <div class="photo-tool-tabs" id="photoToolTabs" role="toolbar" aria-label="Photo editing tools">
                 <button type="button" data-photo-tool="crop">⌗<small>Crop</small></button><button type="button" data-photo-tool="rotate">↻<small>Rotate</small></button><button type="button" data-photo-tool="adjust" class="active">☷<small>Adjust</small></button><button type="button" data-photo-tool="filters">◐<small>Filters</small></button><button type="button" data-photo-tool="natural">✧<small>Natural</small></button><button type="button" data-photo-tool="beauty">✦<small>Beauty</small></button><button type="button" data-photo-tool="more">•••<small>More</small></button>
@@ -231,6 +232,7 @@
     <div class="chat-options-overlay" id="chatOptionsOverlay" hidden><div class="chat-options-panel" role="dialog" aria-modal="true" aria-label="Chat options"><button type="button" data-chat-option="lock" id="chatLockOption">🔒 Chat Lock</button><button type="button" data-chat-option="theme">Theme Change</button><button type="button" data-chat-option="clear">Clear Chat</button><button type="button" data-chat-option="block">Block</button><button type="button" id="closeChatOptions">Cancel</button></div></div>
     <div class="chat-attach-overlay" id="chatAttachOverlay" hidden><div class="chat-attach-panel" role="dialog" aria-label="Add attachment"><button type="button" data-attach="gallery">🖼️ Gallery</button><button type="button" data-attach="camera">📷 Camera</button><button type="button" data-attach="music">🎵 Music</button><button type="button" data-attach="location">📍 Location</button><button type="button" id="closeChatAttach">Cancel</button></div></div>
     <div class="chat-list-overlay" id="chatListOverlay" hidden><section class="chat-list-panel" role="dialog" aria-modal="true" aria-labelledby="chatListTitle"><header class="chat-list-header"><h2 id="chatListTitle">Chats</h2><button type="button" id="closeChatList" aria-label="Close chats">×</button></header><input id="chatListSearch" class="chat-list-search" type="search" autocomplete="off" placeholder="Search name or enter lock code…" aria-label="Search chats or lock code"><p class="chat-list-hint" id="chatListHint">Preview only: chat lock is stored on this device. Secure backend lock will be required before launch.</p><div id="chatListResults" class="chat-list-results"></div></section></div>
+    <div class="comment-sheet-overlay" id="commentSheetOverlay" hidden><section class="comment-sheet" role="dialog" aria-modal="true" aria-labelledby="commentSheetTitle"><header class="comment-sheet-header"><div><span></span><h2 id="commentSheetTitle">Comments</h2></div><button type="button" id="closeCommentSheet" aria-label="Close comments">×</button></header><div class="comment-sheet-body" id="commentSheetBody"></div></section></div>
 
     <section id="account" class="view registration-screen">
       <p class="eyebrow">JOIN THE COMMUNITY</p><h2>Create your account</h2>
@@ -304,6 +306,6 @@
   <footer>© 2026 ABAROX <span>Built to create something bigger.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js?v=20261208-posts2"></script>
+  <script src="script.js?v=20261209-feed-chat"></script>
 </body>
 </html>

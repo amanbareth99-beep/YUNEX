@@ -1109,3 +1109,58 @@ body[data-theme="light"] .photo-stage{background:#e9eff6}body[data-theme="light"
 body[data-theme="light"] .photo-adjust-categories button{background:#eaf1f8;color:#48617a}
 body[data-theme="light"] .photo-adjust-categories button.active{background:var(--blue);color:#fff}
 @media(max-height:740px){.photo-stage{height:clamp(245px,42svh,390px);min-height:230px}.photo-tool-tabs button{min-height:43px}}
+
+/* ABAROX Home Feed + Chat navigation refresh */
+.tabs .chat-nav-tab{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:58px;padding:7px 10px;color:#8194ad}
+.tabs .chat-nav-tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs .chat-nav-tab.active{background:#12345b;color:#6bdcff}
+.chat-nav-unread{position:absolute;top:2px;right:8px;min-width:16px;height:16px;padding:0 4px;border-radius:20px;background:#ff4568;color:#fff;font-size:9px;font-style:normal;font-weight:900;line-height:16px;text-align:center;box-shadow:0 0 0 2px #0d1523}
+.chat-nav-unread[hidden]{display:none!important}
+.real-post-feed{height:calc(100svh - 225px);min-height:0;max-height:calc(100svh - 205px);padding:0 0 16px;gap:12px;scroll-snap-type:y proximity}
+.real-post-card{height:auto;min-height:0;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:0;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 10px 28px #0002;scroll-snap-align:start}
+.real-post-card .post-head{margin:0 2px 10px;min-height:42px}
+.real-post-card .post-user-text b{font-size:14px;color:var(--text);line-height:1.2}
+.real-post-card .post-user-text small{font-size:9px;color:var(--muted);opacity:.82;margin-top:2px}
+.real-post-card .real-post-image{display:block;width:100%;height:auto;max-height:62svh;min-height:150px;flex:0 0 auto;object-fit:contain;object-position:center;background:#03070d;border-radius:13px}
+.feed-action-row{display:flex;align-items:center;justify-content:space-around;gap:6px;padding:8px 2px 5px;margin:0;border-bottom:1px solid var(--line)}
+.feed-action-row button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:5px 10px;border:0;background:transparent;color:var(--muted);font-size:16px;border-radius:9px}
+.feed-action-row button span{font-size:11px;font-weight:700}
+.feed-action-row button:disabled{opacity:.38}
+.feed-action-row .liked{color:#ff6688}
+.real-post-card .caption{font-size:12px;line-height:1.5;margin:9px 2px 2px;color:var(--text);overflow-wrap:anywhere}
+.real-post-card .post-hashtags{margin:4px 2px 7px}
+.real-post-card .post-music-player{margin:7px 0}
+.comment-sheet-overlay{position:fixed;inset:0;z-index:8000;display:flex;align-items:flex-end;justify-content:center;background:#020711a8;backdrop-filter:blur(3px)}
+.comment-sheet-overlay[hidden]{display:none!important}
+.comment-sheet{width:min(720px,100%);height:min(76dvh,720px);display:flex;flex-direction:column;overflow:hidden;background:var(--panel);color:var(--text);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;box-shadow:0 -18px 55px #0005;padding-bottom:env(safe-area-inset-bottom)}
+.comment-sheet-header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line)}
+.comment-sheet-header>div{display:grid;justify-items:center;gap:8px;flex:1}
+.comment-sheet-header>div>span{width:38px;height:4px;border-radius:5px;background:var(--muted);opacity:.55}
+.comment-sheet-header h2{font-size:16px;margin:0}
+.comment-sheet-header>button{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;background:var(--panel2);color:var(--text);font-size:22px}
+.comment-sheet-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 18px}
+.comment-sheet-body .post-comments{display:block!important;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.comment-sheet-body .comment-list{max-height:none;overflow:visible;padding-bottom:8px}
+.comment-sheet-body .comment-composer{position:sticky;bottom:0;padding:9px 0 calc(8px + env(safe-area-inset-bottom));background:var(--panel)}
+.comments-disabled-note{font-size:12px;color:var(--muted);padding:12px}
+.chat-list-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:11px}
+.chat-list-avatar{width:46px;height:46px;overflow:hidden}
+.chat-list-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+.chat-list-copy{min-width:0;display:grid;gap:4px;text-align:left}
+.chat-list-copy b{font-size:13px}
+.chat-list-copy small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-list-row-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:32px}
+.chat-list-row-meta time{font-size:9px;color:var(--muted)}
+.chat-list-row-meta i{min-width:17px;height:17px;padding:0 5px;border-radius:20px;background:#168bff;color:white;font-size:9px;font-style:normal;font-weight:800;line-height:17px;text-align:center}
+.chat-list-row-meta i[hidden]{display:none}
+.photo-ratio-picker{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:2px 1px 7px}
+.photo-ratio-picker>span{font-size:10px;font-weight:800;color:var(--muted);margin-right:3px}
+.photo-ratio-picker button{flex:1;min-width:76px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);color:var(--muted);padding:8px 10px;font-size:10px;font-weight:800}
+.photo-ratio-picker button.selected{border-color:var(--blue);background:#168bff18;color:var(--blue)}
+.photo-preview img{object-fit:cover!important}
+body[data-theme="light"] .comment-sheet{background:#fff;color:#17253a;border-color:#d5e0ec}
+body[data-theme="light"] .comment-sheet-header{border-color:#dce6f0}
+body[data-theme="light"] .comment-sheet-header>button{background:#f2f7fc;color:#28415d;border-color:#d5e0ec}
+body[data-theme="light"] .comment-sheet-body .comment-composer{background:#fff}
+body[data-theme="light"] .chat-nav-unread{box-shadow:0 0 0 2px #fff}
+@media(max-width:540px){.real-post-feed{height:calc(100svh - 210px);max-height:calc(100svh - 190px)}.real-post-card{padding:10px;border-radius:16px}.real-post-card .real-post-image{max-height:58svh}.feed-action-row button{padding:5px 7px}.comment-sheet{height:min(82dvh,720px)}}
