@@ -553,6 +553,15 @@
     const viewButton = event.target.closest('[data-view]');
     if (viewButton) {
       event.preventDefault();
+      // Chat List is a modal layer, not a persistent app section.
+      // Leaving the Chat context must always dismiss it before switching views.
+      const chatListOverlay = document.getElementById('chatListOverlay');
+      if (chatListOverlay && !chatListOverlay.hidden) {
+        chatListOverlay.hidden = true;
+        chatListOverlay.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('chat-list-open');
+        document.getElementById('openChatList')?.classList.remove('active');
+      }
       navigate(viewButton.dataset.view);
       return;
     }
