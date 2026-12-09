@@ -694,21 +694,6 @@
   }
 
   const fileInput = document.getElementById('mediaFile');
-  if (fileInput) fileInput.addEventListener('change', () => {
-    const file = fileInput.files[0];
-    const preview = document.getElementById('preview');
-    preview.innerHTML = '';
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      fileInput.value = '';
-      showPostMessage('Abhi sirf photo posts allowed hain. Video/Reels baad ke phase mein aayenge.', true);
-      return;
-    }
-    const element = document.createElement('img');
-    element.alt = 'Photo preview';
-    element.src = URL.createObjectURL(file);
-    preview.appendChild(element);
-  });
 
   function showPostMessage(message, isError = false) {
     const target = document.getElementById('uploadMessage');
@@ -761,34 +746,91 @@
   let editedPhotoBlob = null;
   let photoEditorImage = null;
   let photoEditorObjectUrl = null;
-  const photoEditorDefaults = { mode: 'natural', smooth: 0, brightness: 100, contrast: 100, saturation: 100, warmth: 0, sharpness: 0 };
+  const photoEditorDefaults = { mode: 'natural', smooth: 0, brightness: 100, contrast: 100, saturation: 100, warmth: 0, sharpness: 0, filter: 'original', rotation: 0 };
   let photoEditorValues = { ...photoEditorDefaults };
-
+  let activePhotoAdjustment = 'brightness';
+  let photoToolsVisible = true;
+  let photoFrameTransform = { scale: 1, x: 0, y: 0 };
+  let photoPointers = new Map();
+  let photoGestureStart = null;
+  const photoAdjustmentMeta = {
+    brightness:{label:'BRIGHTNESS',min:50,max:150,base:100}, contrast:{label:'CONTRAST',min:50,max:150,base:100},
+    saturation:{label:'COLOR',min:0,max:200,base:100}, warmth:{label:'TEMPERATURE',min:-50,max:50,base:0},
+    sharpness:{label:'SHARPNESS',min:0,max:100,base:0}, smooth:{label:'SMOOTH',min:0,max:100,base:0}
+  };
   function updatePhotoEditorPreview() {
     const previewImage = document.querySelector('#preview img');
     if (!previewImage) return;
     const v = photoEditorValues;
     const modeFactor = v.mode === 'beauty' ? 0.035 : 0.018;
     const blur = Math.max(0, v.smooth) * modeFactor;
-    previewImage.style.filter = `brightness(${v.brightness}%) contrast(${v.contrast}%) saturate(${v.saturation}%) sepia(${Math.max(0,v.warmth)/100}) hue-rotate(${Math.min(0,v.warmth)*0.35}deg) blur(${blur}px)`;
-    for (const [key, id] of Object.entries({smooth:'smoothValue',brightness:'brightnessValue',contrast:'contrastValue',saturation:'saturationValue',warmth:'warmthValue',sharpness:'sharpnessValue'})) {
-      const out=document.getElementById(id); if(out) out.textContent=String(v[key]);
-    }
+    let extra = '';
+    if(v.filter==='vivid') extra=' saturate(1.25) contrast(1.08)';
+    if(v.filter==='warm') extra=' sepia(.18) saturate(1.08)';
+    if(v.filter==='cool') extra=' hue-rotate(12deg) saturate(1.08)';
+    if(v.filter==='mono') extra=' grayscale(1)';
+    if(v.filter==='soft') extra=' contrast(.94) saturate(.92)';
+    previewImage.style.filter = `brightness(${v.brightness}%) contrast(${v.contrast}%) saturate(${v.saturation}%) sepia(${Math.max(0,v.warmth)/100}) hue-rotate(${Math.min(0,v.warmth)*0.35}deg) blur(${blur}px)${extra}`;
+    previewImage.style.transform = `translate(${photoFrameTransform.x}px,${photoFrameTransform.y}px) scale(${photoFrameTransform.scale}) rotate(${v.rotation}deg)`;
     document.querySelectorAll('[data-smooth-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.smoothMode===v.mode));
+    const meta=photoAdjustmentMeta[activePhotoAdjustment];
+    const line=document.getElementById('gestureAdjustment');
+    const name=document.getElementById('photoAdjustName');
+    const output=document.getElementById('gestureAdjustmentValue');
+    if(line&&meta){line.min=meta.min;line.max=meta.max;line.value=v[activePhotoAdjustment];}
+    if(name&&meta)name.textContent=meta.label;
+    if(output&&meta)output.textContent=String(v[activePhotoAdjustment]);
   }
-
+  function setPhotoAdjustment(key){
+    if(!photoAdjustmentMeta[key])return;
+    activePhotoAdjustment=key;
+    document.querySelectorAll('[data-adjust]').forEach(b=>b.classList.toggle('selected',b.dataset.adjust===key));
+    const overlay=document.getElementById('photoGestureAdjustOverlay');if(overlay)overlay.hidden=false;
+    updatePhotoEditorPreview();
+  }
+  function setPhotoToolsVisible(visible){
+    photoToolsVisible=!!visible;
+    const tools=document.getElementById('photoStudioTools'),top=document.querySelector('.photo-studio-top'),toggle=document.getElementById('photoToolsToggle'),overlay=document.getElementById('photoGestureAdjustOverlay');
+    if(tools)tools.hidden=!photoToolsVisible;if(top)top.hidden=!photoToolsVisible;
+    if(toggle)toggle.hidden=photoToolsVisible;
+    if(overlay)overlay.hidden=!photoToolsVisible||!photoAdjustmentMeta[activePhotoAdjustment];
+  }
   function resetPhotoEditor() {
-    photoEditorValues = { ...photoEditorDefaults };
-    const map={smooth:'smoothIntensity',brightness:'photoBrightness',contrast:'photoContrast',saturation:'photoSaturation',warmth:'photoWarmth',sharpness:'photoSharpness'};
-    Object.entries(map).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.value=photoEditorValues[key];});
-    editedPhotoBlob=null; updatePhotoEditorPreview();
+    photoEditorValues = { ...photoEditorDefaults }; photoFrameTransform={scale:1,x:0,y:0};
+    activePhotoAdjustment='brightness';
+    document.querySelectorAll('[data-adjust]').forEach(b=>b.classList.toggle('selected',b.dataset.adjust==='brightness'));
+    document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter==='original'));
+    const filterList=document.getElementById('photoFilterList');if(filterList)filterList.hidden=true;
+    const adjustList=document.getElementById('photoAdjustList');if(adjustList)adjustList.hidden=false;
+    const note=document.getElementById('photoToolNote');if(note)note.textContent='Choose a setting, then swipe the thin line over the photo to adjust it.';
+    editedPhotoBlob=null; setPhotoToolsVisible(true); updatePhotoEditorPreview();
   }
-
   function initPhotoEditorControls() {
-    const map={smooth:'smoothIntensity',brightness:'photoBrightness',contrast:'photoContrast',saturation:'photoSaturation',warmth:'photoWarmth',sharpness:'photoSharpness'};
-    Object.entries(map).forEach(([key,id])=>document.getElementById(id)?.addEventListener('input',e=>{photoEditorValues[key]=Number(e.target.value);editedPhotoBlob=null;updatePhotoEditorPreview();}));
-    document.querySelectorAll('[data-smooth-mode]').forEach(b=>b.addEventListener('click',()=>{photoEditorValues.mode=b.dataset.smoothMode;editedPhotoBlob=null;updatePhotoEditorPreview();}));
+    document.querySelectorAll('[data-adjust]').forEach(b=>b.addEventListener('click',()=>setPhotoAdjustment(b.dataset.adjust)));
+    document.getElementById('gestureAdjustment')?.addEventListener('input',e=>{photoEditorValues[activePhotoAdjustment]=Number(e.target.value);editedPhotoBlob=null;updatePhotoEditorPreview();});
+    document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{photoEditorValues.filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));editedPhotoBlob=null;updatePhotoEditorPreview();}));
+    document.querySelectorAll('[data-photo-tool]').forEach(b=>b.addEventListener('click',()=>{
+      const tool=b.dataset.photoTool;document.querySelectorAll('[data-photo-tool]').forEach(x=>x.classList.toggle('active',x===b));
+      const adjust=document.getElementById('photoAdjustList'),filters=document.getElementById('photoFilterList'),note=document.getElementById('photoToolNote');
+      if(adjust)adjust.hidden=tool==='filters';if(filters)filters.hidden=tool!=='filters';
+      if(tool==='rotate'){photoEditorValues.rotation=(photoEditorValues.rotation+90)%360;editedPhotoBlob=null;updatePhotoEditorPreview();if(note)note.textContent='Tap Rotate again to turn the photo by 90°.';}
+      else if(tool==='natural'||tool==='beauty'){photoEditorValues.mode=tool;photoEditorValues.smooth=tool==='natural'?Math.max(18,photoEditorValues.smooth):Math.max(30,photoEditorValues.smooth);setPhotoAdjustment('smooth');if(note)note.textContent=tool==='natural'?'Natural Smooth selected.':'Beauty Smooth selected.';editedPhotoBlob=null;updatePhotoEditorPreview();}
+      else if(tool==='crop'){if(note)note.textContent='Drag the photo to position it and pinch to zoom. Double tap the photo to hide or show tools.';}
+      else if(tool==='more'){if(note)note.textContent='More tools: Reset restores the original adjustments. Photo framing can be changed with finger gestures.';}
+      else if(tool==='filters'){if(note)note.textContent='Swipe the filter choices to preview a look.';}
+      else {if(note)note.textContent='Swipe the thin white line over the photo to adjust the selected setting.';setPhotoAdjustment('brightness');}
+    }));
     document.getElementById('resetPhotoEditor')?.addEventListener('click',resetPhotoEditor);
+    document.getElementById('photoToolsToggle')?.addEventListener('click',()=>setPhotoToolsVisible(true));
+    document.getElementById('photoStage')?.addEventListener('click',e=>{if(e.target.closest('button,input'))return;setPhotoToolsVisible(!photoToolsVisible);});
+    document.getElementById('photoDetailsNext')?.addEventListener('click',()=>{const a=document.getElementById('photoCreateStep'),b=document.getElementById('postDetailsStep');if(a)a.hidden=true;if(b)b.hidden=false;});
+    document.getElementById('postDetailsBack')?.addEventListener('click',()=>{const a=document.getElementById('photoCreateStep'),b=document.getElementById('postDetailsStep');if(a)a.hidden=false;if(b)b.hidden=true;});
+    const stage=document.getElementById('photoStage');
+    stage?.addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;stage.setPointerCapture?.(e.pointerId);photoPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(photoPointers.size===1)photoGestureStart={x:e.clientX,y:e.clientY,tx:photoFrameTransform.x,ty:photoFrameTransform.y,scale:photoFrameTransform.scale};else if(photoPointers.size===2){const pts=[...photoPointers.values()];photoGestureStart={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),scale:photoFrameTransform.scale};}});
+    stage?.addEventListener('pointermove',e=>{if(!photoPointers.has(e.pointerId))return;photoPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(photoPointers.size===1&&photoGestureStart&&!('distance'in photoGestureStart)){photoFrameTransform.x=photoGestureStart.tx+(e.clientX-photoGestureStart.x);photoFrameTransform.y=photoGestureStart.ty+(e.clientY-photoGestureStart.y);}else if(photoPointers.size===2&&photoGestureStart?.distance){const pts=[...photoPointers.values()];const distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);photoFrameTransform.scale=Math.max(1,Math.min(4,photoGestureStart.scale*(distance/photoGestureStart.distance)));}editedPhotoBlob=null;updatePhotoEditorPreview();});
+    const endPointer=e=>{photoPointers.delete(e.pointerId);if(photoPointers.size===1){const p=[...photoPointers.values()][0];photoGestureStart={x:p.x,y:p.y,tx:photoFrameTransform.x,ty:photoFrameTransform.y,scale:photoFrameTransform.scale};}else photoGestureStart=null;};
+    stage?.addEventListener('pointerup',endPointer);stage?.addEventListener('pointercancel',endPointer);
+    stage?.addEventListener('wheel',e=>{if(!photoEditorImage)return;e.preventDefault();photoFrameTransform.scale=Math.max(1,Math.min(4,photoFrameTransform.scale+(e.deltaY<0?.08:-.08)));editedPhotoBlob=null;updatePhotoEditorPreview();},{passive:false});
   }
   initPhotoEditorControls();
 
@@ -797,11 +839,14 @@
     const values=photoEditorValues;
     const image=photoEditorImage;
     const scale=Math.min(1, 4096/Math.max(image.naturalWidth,image.naturalHeight));
-    const canvas=document.createElement('canvas'); canvas.width=Math.max(1,Math.round(image.naturalWidth*scale)); canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const sourceWidth=Math.max(1,Math.round(image.naturalWidth*scale)),sourceHeight=Math.max(1,Math.round(image.naturalHeight*scale));
+    const quarterTurn=Math.abs(photoEditorValues.rotation)%180===90;
+    const canvas=document.createElement('canvas');canvas.width=quarterTurn?sourceHeight:sourceWidth;canvas.height=quarterTurn?sourceWidth:sourceHeight;
     const ctx=canvas.getContext('2d',{alpha:false});
     const blur=Math.max(0,values.smooth)*(values.mode==='beauty'?0.035:0.018);
-    ctx.filter=`brightness(${values.brightness}%) contrast(${values.contrast}%) saturate(${values.saturation}%) sepia(${Math.max(0,values.warmth)/100}) hue-rotate(${Math.min(0,values.warmth)*0.35}deg)`;
-    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    let preset='';if(values.filter==='vivid')preset=' saturate(1.25) contrast(1.08)';if(values.filter==='warm')preset=' sepia(.18) saturate(1.08)';if(values.filter==='cool')preset=' hue-rotate(12deg) saturate(1.08)';if(values.filter==='mono')preset=' grayscale(1)';if(values.filter==='soft')preset=' contrast(.94) saturate(.92)';
+    ctx.filter=`brightness(${values.brightness}%) contrast(${values.contrast}%) saturate(${values.saturation}%) sepia(${Math.max(0,values.warmth)/100}) hue-rotate(${Math.min(0,values.warmth)*0.35}deg)${preset}`;
+    const stageRect=document.getElementById('photoStage')?.getBoundingClientRect();const panX=stageRect?.width?photoFrameTransform.x*(canvas.width/stageRect.width):0;const panY=stageRect?.height?photoFrameTransform.y*(canvas.height/stageRect.height):0;ctx.translate(canvas.width/2+panX,canvas.height/2+panY);ctx.rotate(values.rotation*Math.PI/180);ctx.scale(photoFrameTransform.scale,photoFrameTransform.scale);ctx.drawImage(image,-sourceWidth/2,-sourceHeight/2,sourceWidth,sourceHeight);ctx.setTransform(1,0,0,1,0,0);
     if(blur>0){
       const softened=document.createElement('canvas');softened.width=canvas.width;softened.height=canvas.height;
       const sctx=softened.getContext('2d');sctx.filter=`blur(${Math.min(2.5,blur)}px)`;sctx.drawImage(canvas,0,0);ctx.save();ctx.globalAlpha=Math.min(.32,values.smooth/320);ctx.filter='none';ctx.drawImage(softened,0,0);ctx.restore();
@@ -823,7 +868,7 @@
     if(file.size>25*1024*1024){fileInput.value='';showPostMessage('Photo 25 MB se chhoti honi chahiye.',true);if(editor)editor.hidden=true;return;}
     photoEditorObjectUrl=URL.createObjectURL(file);
     const element = document.createElement('img'); element.alt = 'Photo preview'; element.src = photoEditorObjectUrl;
-    element.onload=()=>{if(element.naturalWidth<1080||element.naturalHeight<1080){fileInput.value='';preview.replaceChildren();if(editor)editor.hidden=true;showPostMessage('Full HD photo select karein: width aur height dono kam se kam 1080 px honi chahiye.',true);return;}photoEditorImage=element;updatePhotoEditorPreview();};
+    element.onload=()=>{photoEditorImage=element;const createStep=document.getElementById('photoCreateStep');if(createStep)createStep.classList.add('has-photo');const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=true;updatePhotoEditorPreview();};
     preview.appendChild(element); resetPhotoEditor();
   });
 
@@ -850,13 +895,13 @@
     if (!file) { showPostMessage('Pehle apne phone se ek photo select karein.', true); return; }
     if (!file.type.startsWith('image/')) { showPostMessage('Abhi sirf photo posts allowed hain.', true); return; }
     if (file.size > 25 * 1024 * 1024) { showPostMessage('Photo 25 MB se chhoti honi chahiye.', true); return; }
-    if(!photoEditorImage||photoEditorImage.naturalWidth<1080||photoEditorImage.naturalHeight<1080){showPostMessage('Full HD photo required: minimum 1080 × 1080 px.',true);return;}
+    if(!photoEditorImage){showPostMessage('Pehle photo select karein.',true);return;}
     if (selectedMusicFile && !document.getElementById('musicRightsConfirm')?.checked) { showPostMessage('Music publish karne se pehle copyright permission confirmation zaroori hai.', true); return; }
     if (selectedMusicFile && (!selectedMusicDuration || selectedMusicDuration > 60)) { showPostMessage('Music clip 60 seconds ya usse chhota hona chahiye.', true); return; }
     if(selectedMusicFile){const {data:creatorProfile,error:creatorError}=await yunexSupabase.from('profiles').select('music_suspended_until,music_violation_count').eq('id',user.id).maybeSingle();if(creatorError){showPostMessage('Music permission status verify nahi ho saka. Database update check karein.',true);return;}if(creatorProfile?.music_suspended_until&&new Date(creatorProfile.music_suspended_until)>new Date()){showPostMessage('Repeated valid copyright reports ke karan music upload temporarily paused hai.',true);return;}if(Number(creatorProfile?.music_violation_count||0)>0&&Number(creatorProfile?.music_violation_count||0)<3&&!confirm(`Your account has ${creatorProfile.music_violation_count} valid music copyright strike(s). Only upload audio you own or are licensed to use. A third valid strike pauses music uploads for 30 days. Continue?`))return;}
 
     const button = document.getElementById('demoPost'); postPublishBusy = true;
-    if (button) { button.disabled = true; button.textContent = 'Publishing…'; }
+    if (button) { button.disabled = true; button.textContent = 'Posting…'; }
     showPostMessage('Photo securely upload ho rahi hai…');
     const originalExt = file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
     const token=crypto.randomUUID();
@@ -867,7 +912,7 @@
     try {
       const {error:originalError}=await yunexSupabase.storage.from(POST_BUCKET).upload(originalPath,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
       if(originalError)throw originalError; uploadedPaths.push(originalPath);
-      const needsEdit=Object.entries(photoEditorValues).some(([k,v])=>v!==photoEditorDefaults[k]);
+      const needsEdit=Object.entries(photoEditorValues).some(([k,v])=>v!==photoEditorDefaults[k])||photoFrameTransform.scale!==1||photoFrameTransform.x!==0||photoFrameTransform.y!==0;
       let displayPath=originalPath;
       if(needsEdit){
         const blob=await renderEditedPhotoBlob(file);
@@ -877,16 +922,16 @@
       }
       if(selectedMusicFile){const {error}=await yunexSupabase.storage.from(POST_BUCKET).upload(musicPath,selectedMusicFile,{contentType:selectedMusicFile.type,upsert:false,cacheControl:'3600'});if(error)throw error;uploadedPaths.push(musicPath);}
       const hashtags=extractPostHashtags(caption);
-      const postPayload={user_id:user.id,image_path:displayPath,original_image_path:originalPath,caption,hashtags,category,music_path:musicPath,music_title:selectedMusicFile?.name||null,music_duration: selectedMusicDuration||null};
+      const postPayload={user_id:user.id,image_path:displayPath,original_image_path:originalPath,caption,hashtags,category,music_path:musicPath,music_title:selectedMusicFile?.name||null,music_duration:selectedMusicDuration||null,comments_enabled:document.getElementById('postCommentsEnabled')?.checked!==false};
       const {error:insertError}=await yunexSupabase.from('abarox_posts').insert(postPayload);
       if(insertError)throw insertError;
-      document.getElementById('captionInput').value='';document.getElementById('categoryInput').selectedIndex=0;fileInput.value='';document.getElementById('preview').replaceChildren();document.getElementById('photoEditor').hidden=true;
-      const musicInput=document.getElementById('postMusicFile');if(musicInput)musicInput.value='';selectedMusicFile=null;selectedMusicDuration=0;const musicWrap=document.getElementById('postMusicPreview');if(musicWrap)musicWrap.hidden=true;const rights=document.getElementById('musicRightsConfirm');if(rights)rights.checked=false;resetPhotoEditor();
+      document.getElementById('captionInput').value='';document.getElementById('categoryInput').selectedIndex=0;fileInput.value='';document.getElementById('preview').replaceChildren();document.getElementById('photoEditor').hidden=true;const a=document.getElementById('photoCreateStep'),b=document.getElementById('postDetailsStep');if(a)a.hidden=false;if(b)b.hidden=true;const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=false;if(a)a.classList.remove('has-photo');
+      const musicInput=document.getElementById('postMusicFile');if(musicInput)musicInput.value='';selectedMusicFile=null;selectedMusicDuration=0;const musicWrap=document.getElementById('postMusicPreview');if(musicWrap)musicWrap.hidden=true;const rights=document.getElementById('musicRightsConfirm');if(rights)rights.checked=false;const commentsToggle=document.getElementById('postCommentsEnabled');if(commentsToggle)commentsToggle.checked=true;resetPhotoEditor();
       showPostMessage('Photo successfully publish ho gayi!');await loadPhotoFeed();await loadCurrentUserPhotoPosts(user);renderView('feed');
     } catch (error) {
       if(uploadedPaths.length)await yunexSupabase.storage.from(POST_BUCKET).remove(uploadedPaths).catch(()=>{});
       console.error('ABAROX photo publish failed:',error);showPostMessage(error?.message||'Photo publish nahi ho saki. Database migration aur Storage policies check karein.',true);
-    } finally {postPublishBusy=false;if(button){button.disabled=false;button.textContent='Publish photo';}}
+    } finally {postPublishBusy=false;if(button){button.disabled=false;button.textContent='Post photo';}}
   }
 
   if (document.getElementById('demoPost')) document.getElementById('demoPost').addEventListener('click', publishPhotoPost);
@@ -915,7 +960,7 @@
       post.hashtags.forEach(tag => { const link = document.createElement('button'); link.type = 'button'; link.textContent = `#${tag}`; link.addEventListener('click', () => loadPhotoFeed(tag)); tags.append(link); });
       article.append(tags);
     }
-    const commentPanel=document.createElement('section');commentPanel.className='post-comments';commentPanel.dataset.postComments=post.id;
+    const commentPanel=document.createElement('section');commentPanel.className='post-comments';commentPanel.dataset.postComments=post.id;if(post.comments_enabled===false){commentPanel.hidden=true;commentPanel.setAttribute('aria-label','Comments are turned off for this post');}
     const commentHeading=document.createElement('b');commentHeading.className='comment-heading';commentHeading.textContent='Comments';
     const commentList=document.createElement('div');commentList.className='comment-list';commentList.textContent='Loading comments…';
     const composer=document.createElement('form');composer.className='comment-composer';
@@ -1025,7 +1070,7 @@
     if (!user) { container.innerHTML = '<p class="notice">Login karke ABAROX community posts dekhein.</p>'; return; }
     container.innerHTML = '<p class="notice">Posts load ho rahi hain…</p>';
     try {
-      let query = yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,created_at').order('created_at', { ascending: false }).limit(40);
+      let query = yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,created_at').order('created_at', { ascending: false }).limit(40);
       if (hashtag) query = query.contains('hashtags', [hashtag]);
       const { data: posts, error } = await query;
       if (error) throw error;
