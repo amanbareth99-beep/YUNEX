@@ -746,7 +746,7 @@
   let editedPhotoBlob = null;
   let photoEditorImage = null;
   let photoEditorObjectUrl = null;
-  const photoEditorDefaults = { mode: 'natural', smooth: 0, brightness: 100, contrast: 100, saturation: 100, warmth: 0, sharpness: 0, filter: 'original', rotation: 0 };
+  const photoEditorDefaults = { mode: 'natural', smooth: 0, brightness: 100, contrast: 100, saturation: 100, warmth: 0, sharpness: 0, exposure: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0, tint: 0, vibrance: 0, fade: 0, vignette: 0, grain: 0, clarity: 0, dehaze: 0, noiseReduction: 0, lensCorrection: 0, filter: 'original', rotation: 0 };
   let photoEditorValues = { ...photoEditorDefaults };
   let activePhotoAdjustment = 'brightness';
   let photoToolsVisible = true;
@@ -755,9 +755,25 @@
   let photoGestureStart = null;
   const photoAdjustmentMeta = {
     brightness:{label:'BRIGHTNESS',min:50,max:150,base:100}, contrast:{label:'CONTRAST',min:50,max:150,base:100},
-    saturation:{label:'COLOR',min:0,max:200,base:100}, warmth:{label:'TEMPERATURE',min:-50,max:50,base:0},
-    sharpness:{label:'SHARPNESS',min:0,max:100,base:0}, smooth:{label:'SMOOTH',min:0,max:100,base:0}
+    saturation:{label:'SATURATION',min:0,max:200,base:100}, warmth:{label:'TEMPERATURE',min:-50,max:50,base:0},
+    sharpness:{label:'SHARPNESS',min:0,max:100,base:0}, smooth:{label:'SMOOTH',min:0,max:100,base:0},
+    exposure:{label:'EXPOSURE',min:-100,max:100,base:0},highlights:{label:'HIGHLIGHTS',min:-100,max:100,base:0},
+    shadows:{label:'SHADOWS',min:-100,max:100,base:0},whites:{label:'WHITES',min:-100,max:100,base:0},
+    blacks:{label:'BLACKS',min:-100,max:100,base:0},tint:{label:'TINT',min:-50,max:50,base:0},
+    vibrance:{label:'VIBRANCE',min:-100,max:100,base:0},fade:{label:'FADE',min:0,max:100,base:0},
+    vignette:{label:'VIGNETTE',min:0,max:100,base:0},grain:{label:'GRAIN',min:0,max:100,base:0},
+    clarity:{label:'CLARITY',min:-100,max:100,base:0},dehaze:{label:'DEHAZE',min:-100,max:100,base:0},
+    noiseReduction:{label:'NOISE REDUCTION',min:0,max:100,base:0},lensCorrection:{label:'LENS CORRECTION',min:0,max:100,base:0}
   };
+  const photoAdjustmentGroups = {light:['brightness','exposure','contrast','highlights','shadows','whites','blacks'],color:['saturation','vibrance','warmth','tint'],effects:['fade','vignette','grain','smooth'],detail:['sharpness','clarity','dehaze','noiseReduction'],optics:['lensCorrection']};
+  let activePhotoAdjustmentGroup='light';
+  function showPhotoAdjustmentGroup(group){
+    if(!photoAdjustmentGroups[group])return;activePhotoAdjustmentGroup=group;
+    document.querySelectorAll('[data-adjust-category]').forEach(b=>b.classList.toggle('active',b.dataset.adjustCategory===group));
+    const allowed=photoAdjustmentGroups[group];
+    document.querySelectorAll('[data-adjust]').forEach(b=>{b.hidden=!allowed.includes(b.dataset.adjust);});
+    const first=allowed.includes(activePhotoAdjustment)?activePhotoAdjustment:allowed[0];setPhotoAdjustment(first);
+  }
   function updatePhotoEditorPreview() {
     const previewImage = document.querySelector('#preview img');
     if (!previewImage) return;
@@ -770,7 +786,12 @@
     if(v.filter==='cool') extra=' hue-rotate(12deg) saturate(1.08)';
     if(v.filter==='mono') extra=' grayscale(1)';
     if(v.filter==='soft') extra=' contrast(.94) saturate(.92)';
-    previewImage.style.filter = `brightness(${v.brightness}%) contrast(${v.contrast}%) saturate(${v.saturation}%) sepia(${Math.max(0,v.warmth)/100}) hue-rotate(${Math.min(0,v.warmth)*0.35}deg) blur(${blur}px)${extra}`;
+    const exposure=Math.pow(2,(v.exposure||0)/100);
+    const contrastBoost=(v.clarity||0)*0.0015+(v.dehaze||0)*0.001;
+    const tintHue=(v.tint||0)*0.18;
+    const fadeFilter=(v.fade||0)*0.0015;
+    const vibranceBoost=1+(v.vibrance||0)*0.003;
+    previewImage.style.filter = `brightness(${v.brightness*exposure}%) contrast(${Math.max(30,v.contrast*(1+contrastBoost))}%) saturate(${Math.max(0,v.saturation*vibranceBoost)}%) sepia(${Math.max(0,v.warmth)/100}) hue-rotate(${Math.min(0,v.warmth)*0.35+tintHue}deg) blur(${Math.max(0,blur-(v.noiseReduction||0)*0.008)}px)${extra} opacity(${1-fadeFilter})`;
     previewImage.style.transform = `translate(${photoFrameTransform.x}px,${photoFrameTransform.y}px) scale(${photoFrameTransform.scale}) rotate(${v.rotation}deg)`;
     document.querySelectorAll('[data-smooth-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.smoothMode===v.mode));
     const meta=photoAdjustmentMeta[activePhotoAdjustment];
@@ -797,7 +818,8 @@
   }
   function resetPhotoEditor() {
     photoEditorValues = { ...photoEditorDefaults }; photoFrameTransform={scale:1,x:0,y:0};
-    activePhotoAdjustment='brightness';
+    activePhotoAdjustment='brightness';activePhotoAdjustmentGroup='light';
+    document.querySelectorAll('[data-adjust-category]').forEach(b=>b.classList.toggle('active',b.dataset.adjustCategory==='light'));
     document.querySelectorAll('[data-adjust]').forEach(b=>b.classList.toggle('selected',b.dataset.adjust==='brightness'));
     document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter==='original'));
     const filterList=document.getElementById('photoFilterList');if(filterList)filterList.hidden=true;
@@ -806,15 +828,17 @@
     editedPhotoBlob=null; setPhotoToolsVisible(true); updatePhotoEditorPreview();
   }
   function initPhotoEditorControls() {
+    document.querySelectorAll('[data-adjust-category]').forEach(b=>b.addEventListener('click',()=>showPhotoAdjustmentGroup(b.dataset.adjustCategory)));
     document.querySelectorAll('[data-adjust]').forEach(b=>b.addEventListener('click',()=>setPhotoAdjustment(b.dataset.adjust)));
+    showPhotoAdjustmentGroup('light');
     document.getElementById('gestureAdjustment')?.addEventListener('input',e=>{photoEditorValues[activePhotoAdjustment]=Number(e.target.value);editedPhotoBlob=null;updatePhotoEditorPreview();});
     document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{photoEditorValues.filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));editedPhotoBlob=null;updatePhotoEditorPreview();}));
     document.querySelectorAll('[data-photo-tool]').forEach(b=>b.addEventListener('click',()=>{
       const tool=b.dataset.photoTool;document.querySelectorAll('[data-photo-tool]').forEach(x=>x.classList.toggle('active',x===b));
-      const adjust=document.getElementById('photoAdjustList'),filters=document.getElementById('photoFilterList'),note=document.getElementById('photoToolNote');
-      if(adjust)adjust.hidden=tool==='filters';if(filters)filters.hidden=tool!=='filters';
+      const adjust=document.getElementById('photoAdjustList'),filters=document.getElementById('photoFilterList'),categories=document.getElementById('photoAdjustCategories'),note=document.getElementById('photoToolNote');
+      if(adjust)adjust.hidden=tool==='filters';if(filters)filters.hidden=tool!=='filters';if(categories)categories.hidden=tool!=='adjust';
       if(tool==='rotate'){photoEditorValues.rotation=(photoEditorValues.rotation+90)%360;editedPhotoBlob=null;updatePhotoEditorPreview();if(note)note.textContent='Tap Rotate again to turn the photo by 90°.';}
-      else if(tool==='natural'||tool==='beauty'){photoEditorValues.mode=tool;photoEditorValues.smooth=tool==='natural'?Math.max(18,photoEditorValues.smooth):Math.max(30,photoEditorValues.smooth);setPhotoAdjustment('smooth');if(note)note.textContent=tool==='natural'?'Natural Smooth selected.':'Beauty Smooth selected.';editedPhotoBlob=null;updatePhotoEditorPreview();}
+      else if(tool==='natural'||tool==='beauty'){photoEditorValues.mode=tool;photoEditorValues.smooth=tool==='natural'?Math.max(18,photoEditorValues.smooth):Math.max(30,photoEditorValues.smooth);showPhotoAdjustmentGroup('effects');setPhotoAdjustment('smooth');if(note)note.textContent=tool==='natural'?'Natural Smooth selected.':'Beauty Smooth selected.';editedPhotoBlob=null;updatePhotoEditorPreview();}
       else if(tool==='crop'){if(note)note.textContent='Drag the photo to position it and pinch to zoom. Double tap the photo to hide or show tools.';}
       else if(tool==='more'){if(note)note.textContent='More tools: Reset restores the original adjustments. Photo framing can be changed with finger gestures.';}
       else if(tool==='filters'){if(note)note.textContent='Swipe the filter choices to preview a look.';}
@@ -845,7 +869,7 @@
     const ctx=canvas.getContext('2d',{alpha:false});
     const blur=Math.max(0,values.smooth)*(values.mode==='beauty'?0.035:0.018);
     let preset='';if(values.filter==='vivid')preset=' saturate(1.25) contrast(1.08)';if(values.filter==='warm')preset=' sepia(.18) saturate(1.08)';if(values.filter==='cool')preset=' hue-rotate(12deg) saturate(1.08)';if(values.filter==='mono')preset=' grayscale(1)';if(values.filter==='soft')preset=' contrast(.94) saturate(.92)';
-    ctx.filter=`brightness(${values.brightness}%) contrast(${values.contrast}%) saturate(${values.saturation}%) sepia(${Math.max(0,values.warmth)/100}) hue-rotate(${Math.min(0,values.warmth)*0.35}deg)${preset}`;
+    const exportExposure=Math.pow(2,(values.exposure||0)/100);const exportContrast=Math.max(30,values.contrast*(1+(values.clarity||0)*0.0015+(values.dehaze||0)*0.001));const exportSaturation=Math.max(0,values.saturation*(1+(values.vibrance||0)*0.003));ctx.filter=`brightness(${values.brightness*exportExposure}%) contrast(${exportContrast}%) saturate(${exportSaturation}%) sepia(${Math.max(0,values.warmth)/100}) hue-rotate(${Math.min(0,values.warmth)*0.35+(values.tint||0)*0.18}deg) opacity(${1-(values.fade||0)*0.0015})${preset}`;
     const stageRect=document.getElementById('photoStage')?.getBoundingClientRect();const panX=stageRect?.width?photoFrameTransform.x*(canvas.width/stageRect.width):0;const panY=stageRect?.height?photoFrameTransform.y*(canvas.height/stageRect.height):0;ctx.translate(canvas.width/2+panX,canvas.height/2+panY);ctx.rotate(values.rotation*Math.PI/180);ctx.scale(photoFrameTransform.scale,photoFrameTransform.scale);ctx.drawImage(image,-sourceWidth/2,-sourceHeight/2,sourceWidth,sourceHeight);ctx.setTransform(1,0,0,1,0,0);
     if(blur>0){
       const softened=document.createElement('canvas');softened.width=canvas.width;softened.height=canvas.height;
