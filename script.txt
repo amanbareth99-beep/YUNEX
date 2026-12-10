@@ -323,7 +323,18 @@
   }
   refreshAllProfileAvatars();
 
+  function closeChatListOverlay() {
+    const overlay = document.getElementById('chatListOverlay');
+    if (overlay) {
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('chat-list-open');
+    document.getElementById('openChatList')?.classList.remove('active');
+  }
+
   function renderView(id) {
+    if (id !== 'chat') closeChatListOverlay();
     if (!document.getElementById(id)) id = 'feed';
     if (id === 'adminPanel' && !window.__abaroxFounderAdminVerified) id = 'profile';
     if (id !== 'chat' && yunexSupabase) {
@@ -553,17 +564,20 @@
     const viewButton = event.target.closest('[data-view]');
     if (viewButton) {
       event.preventDefault();
+      closeChatListOverlay();
       navigate(viewButton.dataset.view);
       return;
     }
 
     if (event.target.closest('#profileShortcut')) {
+      closeChatListOverlay();
       navigate('profile');
       return;
     }
 
     if (event.target.closest('.brand')) {
       event.preventDefault();
+      closeChatListOverlay();
       navigate('feed');
       return;
     }
@@ -607,8 +621,8 @@
     const reactionButton = event.target.closest('[data-reaction]');
     if (reactionButton) { appendAnimatedReaction(reactionButton.dataset.reaction, reactionButton.innerText.trim(), reactionButton.querySelector('span')?.textContent || 'Reaction'); document.getElementById('reactionTray').hidden = true; return; }
     if(event.target.closest('#openChatList')){event.preventDefault();event.stopPropagation();const overlay=document.getElementById('chatListOverlay');const search=document.getElementById('chatListSearch');const hint=document.getElementById('chatListHint');if(!overlay)return;overlay.hidden=false;overlay.setAttribute('aria-hidden','false');document.body.classList.add('chat-list-open');document.getElementById('openChatList')?.classList.add('active');if(search)search.value='';if(hint)hint.textContent='Your ABAROX conversations appear here.';const box=document.getElementById('chatListResults');if(box)box.innerHTML='<p class="chat-list-empty">Loading chats…</p>';requestAnimationFrame(()=>{renderChatList().catch(error=>{console.error('Chat list open failed:',error);showChatListMessage('Chats load nahi hui. Dobara koshish karein.');});});return;}
-    if(event.target.closest('#closeChatList')||event.target.id==='chatListOverlay'){event.preventDefault();event.stopPropagation();const overlay=document.getElementById('chatListOverlay');if(overlay){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');}document.body.classList.remove('chat-list-open');document.getElementById('openChatList')?.classList.remove('active');return;}
-    const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};document.getElementById('chatListOverlay').hidden=true;openSupabaseChat(user).then(opened=>{if(opened)navigate('chat');});return;}
+    if(event.target.closest('#closeChatList')||event.target.id==='chatListOverlay'){event.preventDefault();event.stopPropagation();closeChatListOverlay();return;}
+    const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};closeChatListOverlay();openSupabaseChat(user).then(opened=>{if(opened)navigate('chat');});return;}
     if(event.target.closest('#chatProfileButton')){openChatNicknameEditor();return;}
     if(event.target.closest('#closeChatNickname')){document.getElementById('chatNicknameOverlay').hidden=true;return;}
     if(event.target.closest('#saveChatNickname')){
