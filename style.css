@@ -1167,3 +1167,9 @@ body[data-theme="light"] .chat-nav-unread{box-shadow:0 0 0 2px #fff}
 
 /* ABAROX chat-list navigation stability */
 body.chat-list-open{overflow:hidden!important;touch-action:pan-y}.chat-list-overlay{overscroll-behavior:contain;touch-action:pan-y}.chat-list-panel{will-change:transform;transform:translateZ(0);overscroll-behavior:contain}.chat-list-results{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* ABAROX Chat List: clean full-screen search-first layout */
+.chat-list-panel{gap:0!important;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom))!important;}
+.chat-list-search{margin:0 0 10px!important;flex:0 0 auto!important;width:100%!important;}
+.chat-list-hint[hidden]{display:none!important}
+.chat-list-results{flex:1 1 auto!important;min-height:0!important;}
