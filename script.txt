@@ -29,6 +29,12 @@
   const chatSessionGapMs = 15 * 60 * 1000;
   const chatNicknameStorageKey = 'abaroxPrivateChatNicknamesV1';
   const chatLockStorageKey='abaroxChatLocksPreview';const chatHistoryStorageKey='abaroxRecentChatsPreview';
+  const chatClearStorageKey='abaroxChatClearForMeV1';
+  function readChatClearMarkers(){try{return JSON.parse(localStorage.getItem(chatClearStorageKey)||'{}')}catch(_){return {}}}
+  function chatClearMarkerKey(conversationId,viewerId){return conversationId&&viewerId?`${viewerId}:${conversationId}`:''}
+  function getChatClearBefore(conversationId,viewerId){const key=chatClearMarkerKey(conversationId,viewerId);if(!key)return 0;const value=Number(readChatClearMarkers()[key]||0);return Number.isFinite(value)?value:0}
+  function isMessageAfterChatClear(message,conversationId,viewerId){const cutoff=getChatClearBefore(conversationId,viewerId);return !cutoff||new Date(message?.created_at||0).getTime()>cutoff}
+  function saveChatClearMarker(conversationId,viewerId){const key=chatClearMarkerKey(conversationId,viewerId);if(!key)return false;const markers=readChatClearMarkers();markers[key]=Date.now();try{localStorage.setItem(chatClearStorageKey,JSON.stringify(markers));return true}catch(_){return false}}
   const sampleChatUsers=[{name:'Riya Creates',handle:'@riya_demo',avatar:'RC',last:'Welcome to ABAROX 👋'},{name:'Arjun Singh',handle:'@arjun_demo',avatar:'AS',last:'Keep creating. 🚀'}];
   function readChatLocks(){try{return JSON.parse(localStorage.getItem(chatLockStorageKey)||'{}')}catch(_){return {}}}
   function readRecentChats(){try{return JSON.parse(localStorage.getItem(chatHistoryStorageKey)||'[]')}catch(_){return []}}
@@ -215,12 +221,13 @@
       .select('id,sender_id,body,created_at,deleted_at,delivered_at,read_at').eq('conversation_id',conversationId)
       .order('created_at',{ascending:true}).limit(300);
     if(error){console.warn('Could not load chat messages:',error.message);if(!append)showChatMessageError('Messages load nahi hue: '+error.message);return;}
-    if(!append){box.replaceChildren();activeChatMessagesForMilestones=(data||[]).slice();}
-    else (data||[]).forEach(rememberMilestoneMessage);
-    if(!data?.length&&!box.querySelector('.chat-bubble')){
+    const visibleData=(data||[]).filter(message=>isMessageAfterChatClear(message,conversationId,viewerId));
+    if(!append){box.replaceChildren();activeChatMessagesForMilestones=visibleData.slice();}
+    else visibleData.forEach(rememberMilestoneMessage);
+    if(!visibleData.length&&!box.querySelector('.chat-bubble')){
       const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty. Send your first message.';box.appendChild(empty);refreshChatMilestones();return;
     }
-    data.forEach(message=>renderSupabaseMessage(message,viewerId));
+    visibleData.forEach(message=>renderSupabaseMessage(message,viewerId));
     refreshChatMilestones();
   }
   function subscribeToSupabaseMessages(conversationId,viewerId){
@@ -230,6 +237,7 @@
       const timeout=setTimeout(()=>{console.warn('Chat realtime subscription timed out; messages can still be refreshed.');finish(false);},6000);
       activeChatRealtimeChannel=yunexSupabase.channel('abarox-chat-'+conversationId)
         .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
+          if(!isMessageAfterChatClear(payload.new,conversationId,viewerId))return;
           const empty=document.querySelector('#chatMessages .chat-empty-state');if(empty)empty.remove();
           renderSupabaseMessage(payload.new,viewerId);
           rememberMilestoneMessage(payload.new);refreshChatMilestones();
@@ -330,6 +338,7 @@
       overlay.setAttribute('aria-hidden', 'true');
     }
     document.body.classList.remove('chat-list-open');
+    document.querySelectorAll('main > .view').forEach(view=>{view.style.visibility='';view.style.pointerEvents='';});
     document.getElementById('openChatList')?.classList.remove('active');
   }
 
@@ -620,7 +629,7 @@
     }
     const reactionButton = event.target.closest('[data-reaction]');
     if (reactionButton) { appendAnimatedReaction(reactionButton.dataset.reaction, reactionButton.innerText.trim(), reactionButton.querySelector('span')?.textContent || 'Reaction'); document.getElementById('reactionTray').hidden = true; return; }
-    if(event.target.closest('#openChatList')){event.preventDefault();event.stopPropagation();const overlay=document.getElementById('chatListOverlay');const search=document.getElementById('chatListSearch');const hint=document.getElementById('chatListHint');if(!overlay)return;document.body.classList.add('chat-list-open');document.getElementById('openChatList')?.classList.add('active');overlay.hidden=false;overlay.setAttribute('aria-hidden','false');if(search)search.value='';if(hint)hint.textContent='';const box=document.getElementById('chatListResults');if(box)box.innerHTML='<p class="chat-list-empty">Loading chats…</p>';renderChatList().catch(error=>{console.error('Chat list open failed:',error);showChatListMessage('Chats load nahi hui. Dobara koshish karein.');});return;}
+    if(event.target.closest('#openChatList')){event.preventDefault();event.stopPropagation();const overlay=document.getElementById('chatListOverlay');const search=document.getElementById('chatListSearch');const hint=document.getElementById('chatListHint');if(!overlay)return;document.body.classList.add('chat-list-open');document.querySelectorAll('main > .view').forEach(view=>{view.style.visibility='hidden';view.style.pointerEvents='none';});document.getElementById('openChatList')?.classList.add('active');overlay.hidden=false;overlay.setAttribute('aria-hidden','false');overlay.style.display='flex';if(search)search.value='';if(hint)hint.textContent='';const box=document.getElementById('chatListResults');if(box)box.innerHTML='<p class="chat-list-empty">Loading chats…</p>';renderChatList().catch(error=>{console.error('Chat list open failed:',error);showChatListMessage('Chats load nahi hui. Dobara koshish karein.');});return;}
     if(event.target.closest('#closeChatList')||event.target.id==='chatListOverlay'){event.preventDefault();event.stopPropagation();closeChatListOverlay();return;}
     const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};closeChatListOverlay();openSupabaseChat(user).then(opened=>{if(opened)navigate('chat');});return;}
     if(event.target.closest('#chatProfileButton')){openChatNicknameEditor();return;}
@@ -634,7 +643,7 @@
     if(event.target.closest('#removeChatNickname')){saveLocalChatNickname('');updateChatHeaderIdentity();document.getElementById('chatNicknameOverlay').hidden=true;return;}
     if(event.target.closest('#chatMenuButton')){updateChatLockMenu();document.getElementById('chatOptionsOverlay').hidden=false;return;}
     if(event.target.closest('#closeChatOptions')){document.getElementById('chatOptionsOverlay').hidden=true;return;}
-    const chatOption=event.target.closest('[data-chat-option]');if(chatOption){document.getElementById('chatOptionsOverlay').hidden=true;const opt=chatOption.dataset.chatOption;if(opt==='lock'){const locks=readChatLocks(),key=chatUserKey(activeDemoUser);if(locks[key]){if(confirm('Remove Chat Lock for '+activeDemoUser.name+'?')){delete locks[key];localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat lock removed in this local preview.');}}else{const code=prompt('Set a secret code for this chat (at least 4 characters):');if(code&&code.trim().length>=4){hashChatCode(code.trim()).then(hash=>{locks[key]={codeHash:hash,name:activeDemoUser.name,handle:activeDemoUser.handle};localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat locked and hidden from Chat List. Search with the secret code to open it.');});}else if(code!==null)alert('Code must be at least 4 characters.');}}if(opt==='theme'){const current=document.body.dataset.theme||'dark';saveThemeChoice(current==='light'?'dark':'light');}if(opt==='clear'){if(confirm('Clear all messages from this chat?')){const box=document.getElementById('chatMessages');box.replaceChildren();const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty.';box.appendChild(empty);}}if(opt==='block'&&confirm('Block this person?'))alert('Block option selected. Backend blocking is not connected yet.');return;}
+    const chatOption=event.target.closest('[data-chat-option]');if(chatOption){document.getElementById('chatOptionsOverlay').hidden=true;const opt=chatOption.dataset.chatOption;if(opt==='lock'){const locks=readChatLocks(),key=chatUserKey(activeDemoUser);if(locks[key]){if(confirm('Remove Chat Lock for '+activeDemoUser.name+'?')){delete locks[key];localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat lock removed in this local preview.');}}else{const code=prompt('Set a secret code for this chat (at least 4 characters):');if(code&&code.trim().length>=4){hashChatCode(code.trim()).then(hash=>{locks[key]={codeHash:hash,name:activeDemoUser.name,handle:activeDemoUser.handle};localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat locked and hidden from Chat List. Search with the secret code to open it.');});}else if(code!==null)alert('Code must be at least 4 characters.');}}if(opt==='theme'){const current=document.body.dataset.theme||'dark';saveThemeChoice(current==='light'?'dark':'light');}if(opt==='clear'){if(confirm('Clear this chat from this device? New messages will still appear.')){const viewerId=currentProfileAuthUser?.id;if(!activeChatConversationId||!viewerId){alert('Chat clear nahi ho saki. Pehle apne account se chat kholein.');return;}if(!saveChatClearMarker(activeChatConversationId,viewerId)){alert('Is device par chat clear setting save nahi ho saki. Browser storage check karein.');return;}activeChatMessagesForMilestones=[];const box=document.getElementById('chatMessages');if(box){box.replaceChildren();const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty.';box.appendChild(empty);}refreshChatMilestones();}}if(opt==='block'&&confirm('Block this person?'))alert('Block option selected. Backend blocking is not connected yet.');return;}
     if(event.target.closest('#chatAttachButton')){document.getElementById('chatAttachOverlay').hidden=false;return;}
     if(event.target.closest('#closeChatAttach')){document.getElementById('chatAttachOverlay').hidden=true;return;}
     const attachChoice=event.target.closest('[data-attach]');if(attachChoice){document.getElementById('chatAttachOverlay').hidden=true;const mode=attachChoice.dataset.attach;if(mode==='gallery')document.getElementById('chatGalleryInput').click();if(mode==='camera')document.getElementById('chatCameraInput').click();if(mode==='music'){const input=document.createElement('input');input.type='file';input.accept='audio/*';input.onchange=()=>{const f=input.files[0];if(f){const bubble=document.createElement('div');bubble.className='chat-bubble sent attachment-bubble';const audio=document.createElement('audio');audio.controls=true;audio.src=URL.createObjectURL(f);bubble.appendChild(audio);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);}};input.click();}if(mode==='location'){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{const bubble=document.createElement('div');bubble.className='chat-bubble sent';bubble.textContent='📍 Location: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);},()=>alert('Location permission denied or unavailable.'));else alert('Location is not supported on this device.');}return;}
