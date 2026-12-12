@@ -296,6 +296,14 @@
     await startGlobalPresence(viewerId);
     refreshGlobalPresence();
   }
+  async function stopGlobalPresenceForStudy(){
+    if(activeChatPresenceChannel&&yunexSupabase){try{await yunexSupabase.removeChannel(activeChatPresenceChannel);}catch(error){console.warn('Could not pause presence for Study Hub:',error?.message||error);}}
+    activeChatPresenceChannel=null;activePresenceUserId=null;activePresenceTargetUserId=null;
+  }
+  async function resumeGlobalPresenceAfterStudy(){
+    const viewerId=currentProfileAuthUser?.id;
+    if(viewerId&&yunexSupabase)await startGlobalPresence(viewerId);
+  }
   function showChatMessageError(message){const box=document.getElementById('chatMessages');if(!box)return;box.replaceChildren();const error=document.createElement('div');error.className='chat-empty-state';error.textContent=message;box.appendChild(error);}
   async function hashChatCode(code){if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');}return 'demo:'+code;}
   let exitWarningAt = 0;
@@ -332,7 +340,7 @@
   refreshAllProfileAvatars();
 
   function closeChatListOverlay() {
-    ['chatGatewayOverlay','chatListOverlay','studyHubOverlay'].forEach(id=>{const node=document.getElementById(id);if(node){node.hidden=true;node.style.display='';}});
+    ['chatListOverlay','studyHubOverlay'].forEach(id=>{const node=document.getElementById(id);if(node){node.hidden=true;node.style.display='';}});
     const overlay = document.getElementById('chatListOverlay');
     if (overlay) {
       overlay.hidden = true;
@@ -340,7 +348,8 @@
     }
     document.body.classList.remove('chat-list-open');
     document.querySelectorAll('main > .view').forEach(view=>{view.style.visibility='';view.style.pointerEvents='';});
-    document.getElementById('openChatList')?.classList.remove('active');
+    document.getElementById('openStudyHub')?.classList.remove('active');
+    resumeGlobalPresenceAfterStudy();
   }
 
   function renderView(id) {
@@ -546,6 +555,28 @@
   });
 
   // All internal navigation uses one delegated handler, including dynamically shown controls.
+  const studyMenuMessages={classes:'Your classes will be loaded from the Study Hub database.',students:'Only this teacher’s own class roster will be visible after server-side authorization is connected.',assignments:'Assignments will be connected to the class database.',materials:'Study materials will be connected to secure class storage.',submissions:'Student submissions will be visible only to the assigned teacher.',tests:'Tests and MCQ quizzes will be connected in the Study Hub backend.',attendance:'Attendance records will be private to the assigned class.',leave:'Leave applications will be visible only to the student and assigned teacher.',announcements:'Class announcements will be delivered through Study Hub notifications.',progress:'Progress reports will be calculated from verified class records.',discussion:'Class discussion will be limited to joined class members.',settings:'Class links and permissions will be secured by Supabase policies.',joined:'Your joined classes will appear here.',homework:'Your assignments and due dates will appear here.',results:'Your marks and teacher feedback will appear here.'};
+  function readStudyRole(){try{return localStorage.getItem('abaroxStudyRoleV1')||'';}catch(_){return '';}}
+  function showStudyRoleHome(role){
+    const select=document.getElementById('studyRoleSelect'),home=document.getElementById('studyHome');if(select)select.hidden=true;if(home)home.hidden=false;
+    const teacher=role==='teacher';const label=document.getElementById('studyRoleLabel');const hint=document.getElementById('studyRoleHint');const action=document.getElementById('studyPrimaryAction');const title=document.getElementById('studyEmptyTitle');const copy=document.getElementById('studyEmptyText');const subtitle=document.getElementById('studyHubSubtitle');
+    if(label)label.textContent=teacher?'Teacher':'Student';if(hint)hint.textContent=teacher?'Your classes':'Your joined classes';if(action)action.textContent=teacher?'Create Class':'Join Class';if(title)title.textContent=teacher?'No classes created yet':'No classes joined yet';if(copy)copy.textContent=teacher?'Create your first class and share its secure join link with students.':'Open a teacher’s class link to join your class.';if(subtitle)subtitle.textContent=teacher?'Teacher · Classes':'Student · Classes';
+    const menu=document.getElementById('studyMenuPanel');if(menu)menu.hidden=true;
+  }
+  function openStudyHubScreen(){
+    const study=document.getElementById('studyHubOverlay');if(!study)return;
+    closeChatListOverlay();document.body.classList.add('chat-list-open');document.querySelectorAll('main > .view').forEach(view=>{view.style.visibility='hidden';view.style.pointerEvents='none';});
+    study.hidden=false;study.style.display='flex';document.getElementById('openStudyHub')?.classList.add('active');
+    const role=readStudyRole();const select=document.getElementById('studyRoleSelect');const home=document.getElementById('studyHome');if(role==='teacher'||role==='student')showStudyRoleHome(role);else{if(select)select.hidden=false;if(home)home.hidden=true;}
+    const viewerId=currentProfileAuthUser?.id;if(viewerId)stopGlobalPresenceForStudy();
+  }
+  function openPersonalChatList(){
+    closeChatListOverlay();const overlay=document.getElementById('chatListOverlay');const search=document.getElementById('chatListSearch');const box=document.getElementById('chatListResults');if(!overlay)return;
+    document.body.classList.add('chat-list-open');document.querySelectorAll('main > .view').forEach(view=>{view.style.visibility='hidden';view.style.pointerEvents='none';});overlay.hidden=false;overlay.setAttribute('aria-hidden','false');overlay.style.display='flex';if(search)search.value='';if(box)box.innerHTML='<p class="chat-list-empty">Loading chats…</p>';renderChatList().catch(error=>{console.error('Chat list open failed:',error);showChatListMessage('Chats load nahi hui. Dobara koshish karein.');});
+  }
+  function toggleStudyMenu(){const panel=document.getElementById('studyMenuPanel');if(!panel)return;if(!panel.childElementCount){const role=readStudyRole();const teacher=role==='teacher';const items=teacher?[['classes','My Classes'],['students','Student List'],['assignments','Assignments'],['materials','Study Materials'],['submissions','Check Submissions'],['tests','Tests & MCQ'],['attendance','Attendance'],['leave','Leave Applications'],['announcements','Announcements'],['progress','Progress Reports'],['discussion','Class Discussion'],['settings','Class Settings']]:[['joined','My Classes'],['homework','Assignments & Homework'],['materials','Study Materials'],['results','Marks & Feedback'],['tests','Tests & MCQ'],['leave','Leave Applications'],['announcements','Announcements'],['discussion','Class Discussion']];panel.innerHTML=items.map(([key,label])=>`<button type="button" data-study-menu="${key}">${label}</button>`).join('');}panel.hidden=!panel.hidden;const note=document.getElementById('studyNotificationsPanel');if(note)note.hidden=true;}
+  function toggleStudyNotifications(){const panel=document.getElementById('studyNotificationsPanel');if(!panel)return;panel.hidden=!panel.hidden;const menu=document.getElementById('studyMenuPanel');if(menu)menu.hidden=true;}
+
   document.addEventListener('click', event => {
     const profileButton = event.target.closest('.profile-open');
     if (profileButton) {
@@ -630,13 +661,14 @@
     }
     const reactionButton = event.target.closest('[data-reaction]');
     if (reactionButton) { appendAnimatedReaction(reactionButton.dataset.reaction, reactionButton.innerText.trim(), reactionButton.querySelector('span')?.textContent || 'Reaction'); document.getElementById('reactionTray').hidden = true; return; }
-    if(event.target.closest('#openChatList')){event.preventDefault();event.stopPropagation();const overlay=document.getElementById('chatGatewayOverlay');if(!overlay)return;document.body.classList.add('chat-list-open');document.querySelectorAll('main > .view').forEach(view=>{view.style.visibility='hidden';view.style.pointerEvents='none';});document.getElementById('openChatList')?.classList.add('active');overlay.hidden=false;overlay.style.display='flex';return;}
-    if(event.target.closest('#closeChatGateway')||event.target.id==='chatGatewayOverlay'){event.preventDefault();event.stopPropagation();closeChatListOverlay();return;}
-    if(event.target.closest('#openPersonalChat')){document.getElementById('chatGatewayOverlay').hidden=true;const overlay=document.getElementById('chatListOverlay');const search=document.getElementById('chatListSearch');const hint=document.getElementById('chatListHint');if(!overlay)return;overlay.hidden=false;overlay.setAttribute('aria-hidden','false');overlay.style.display='flex';if(search)search.value='';if(hint)hint.textContent='';const box=document.getElementById('chatListResults');if(box)box.innerHTML='<p class="chat-list-empty">Loading chats…</p>';renderChatList().catch(error=>{console.error('Chat list open failed:',error);showChatListMessage('Chats load nahi hui. Dobara koshish karein.');});return;}
-    if(event.target.closest('#openStudyHub')){document.getElementById('chatGatewayOverlay').hidden=true;const study=document.getElementById('studyHubOverlay');if(study){study.hidden=false;study.style.display='flex';}return;}
-    if(event.target.closest('#closeStudyHub')||event.target.id==='studyHubOverlay'){event.preventDefault();event.stopPropagation();document.getElementById('studyHubOverlay').hidden=true;closeChatListOverlay();return;}
-    const studyRole=event.target.closest('[data-study-role]');if(studyRole){const role=studyRole.dataset.studyRole;const detail=document.getElementById('studyRoleDetail');const grid=document.querySelector('.study-role-grid');const heading=document.getElementById('studyRoleHeading');const description=document.getElementById('studyRoleDescription');const labels={teacher:['Teacher Dashboard','Register as a teacher, add your school and subjects, then manage classes, assignments and student submissions.'],student:['Student Dashboard','Join your school and class using a class code or teacher invitation. View homework, submit work and check results.'],school:['School Admin','Set up your school, organize classes and manage teacher access and student enrollment.']};if(heading)heading.textContent=labels[role][0];if(description)description.textContent=labels[role][1];if(grid)grid.hidden=true;if(detail)detail.hidden=false;return;}
-    if(event.target.closest('#studyRoleBack')){document.getElementById('studyRoleDetail').hidden=true;document.querySelector('.study-role-grid').hidden=false;return;}
+    if(event.target.closest('#openPersonalChatTop')){event.preventDefault();event.stopPropagation();openPersonalChatList();return;}
+    if(event.target.closest('#openStudyHub')){event.preventDefault();event.stopPropagation();openStudyHubScreen();return;}
+    if(event.target.closest('#closeStudyHub')||event.target.id==='studyHubOverlay'){event.preventDefault();event.stopPropagation();closeChatListOverlay();return;}
+    const studyRole=event.target.closest('[data-study-role]');if(studyRole){const role=studyRole.dataset.studyRole;if(role!=='teacher'&&role!=='student')return;try{localStorage.setItem('abaroxStudyRoleV1',role);}catch(_){}showStudyRoleHome(role);return;}
+    if(event.target.closest('#studyMenuButton')){toggleStudyMenu();return;}
+    if(event.target.closest('#studyNotificationsButton')){toggleStudyNotifications();return;}
+    const studyMenuItem=event.target.closest('[data-study-menu]');if(studyMenuItem){const item=studyMenuItem.dataset.studyMenu;document.getElementById('studyMenuPanel').hidden=true;alert(studyMenuMessages[item]||'This Study Hub option will be enabled with the secure Study Hub database update.');return;}
+    if(event.target.closest('#studyPrimaryAction')){const role=readStudyRole();alert(role==='teacher'?'Class creation will be connected to the secure Study Hub database in the next backend step.':'Class joining will use a secure teacher-generated class link after backend setup.');return;}
     if(event.target.closest('#closeChatList')||event.target.id==='chatListOverlay'){event.preventDefault();event.stopPropagation();closeChatListOverlay();return;}
     const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};closeChatListOverlay();openSupabaseChat(user).then(opened=>{if(opened)navigate('chat');});return;}
     if(event.target.closest('#chatProfileButton')){openChatNicknameEditor();return;}
