@@ -1198,3 +1198,12 @@ body[data-theme="light"] .study-hub-overlay,body[data-theme="light"] .study-hub-
 .study-menu-panel{display:flex!important;flex-direction:column;gap:0;padding:4px!important}.study-menu-panel .study-menu-row{width:100%;min-height:50px;display:grid;grid-template-columns:34px 1fr 18px;align-items:center;gap:10px;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--text);font-size:13px}.study-menu-panel .study-menu-row:last-child{border-bottom:0}.study-menu-panel .study-menu-row>span{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#168bff16;color:var(--blue);font-size:17px}.study-menu-panel .study-menu-row>b{font-size:13px;font-weight:650}.study-menu-panel .study-menu-row>i{font-style:normal;color:var(--muted);font-size:20px}.study-menu-panel .study-menu-row:active{background:#168bff12}
 
 .study-menu-panel .study-delete-profile-row{color:#d94a4a}.study-menu-panel .study-delete-profile-row>span{background:#d94a4a18;color:#d94a4a}
+
+
+/* ABAROX Study Hub: anchored, independently scrollable overflow menu */
+.study-hub-header{position:relative}
+.study-menu-panel{position:fixed!important;top:calc(env(safe-area-inset-top) + 106px);right:max(12px,calc((100vw - 720px)/2 + 14px));left:auto;z-index:6100;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - env(safe-area-inset-top) - 170px);margin:0!important;padding:5px!important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 12px 34px #0004}
+.study-menu-panel[hidden]{display:none!important}
+.study-menu-panel .study-menu-row{flex:0 0 auto}
+html,body{touch-action:manipulation}
+@media(max-width:540px){.study-menu-panel{top:calc(env(safe-area-inset-top) + 106px);right:12px;width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - env(safe-area-inset-top) - 160px)}}

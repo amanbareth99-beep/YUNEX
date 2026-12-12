@@ -613,6 +613,10 @@
   function toggleStudyNotifications(){const panel=document.getElementById('studyNotificationsPanel');if(!panel)return;panel.hidden=!panel.hidden;const menu=document.getElementById('studyMenuPanel');if(menu)menu.hidden=true;}
 
   document.addEventListener('click', async event => {
+    const studyMenuPanelForOutside = document.getElementById('studyMenuPanel');
+    if (studyMenuPanelForOutside && !studyMenuPanelForOutside.hidden && !event.target.closest('#studyMenuPanel') && !event.target.closest('#studyMenuButton')) {
+      studyMenuPanelForOutside.hidden = true;
+    }
     const profileButton = event.target.closest('.profile-open');
     if (profileButton) {
       activeSearchedProfile = null;
