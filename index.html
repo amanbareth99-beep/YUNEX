@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20261212-study-hub-final">
+  <link rel="stylesheet" href="style.css?v=20261212-home-feed-update">
 </head>
 <body>
   <header class="topbar">
@@ -33,7 +33,7 @@
       </div>
     </section>
 
-          <div class="section-heading"><div><p class="eyebrow">THE COMMUNITY</p><h2>For you</h2></div><div class="feed-head-actions"><span class="live-pill" id="feedStatus">● LATEST POSTS</span></div></div>
+          <div class="feed-head-actions" hidden><span class="live-pill" id="feedStatus">● LATEST POSTS</span></div>
       <div id="realPostFeed" class="real-post-feed" aria-live="polite"><p class="notice">Login karke ABAROX community posts dekhein.</p></div>
       <div hidden id="legacyDemoPosts">
       <article class="post panel">
@@ -131,7 +131,7 @@
         </div>
         <p class="founder-bio" id="founderBio">Building ABAROX — a place to connect, create and win. 🚀</p>
         <div class="stats founder-stats"><div><b>0</b><small>Posts</small></div><div><b>0</b><small>Followers</small></div><div><b>0</b><small>Following</small></div></div>
-        <div class="founder-profile-actions profile-primary-actions"><button class="secondary" id="editFounderProfile">Edit Profile</button><button class="secondary" id="shareFounderProfile">Share Profile</button><button class="secondary" id="founderSettings">Profile Settings</button></div>
+        <div class="founder-profile-actions profile-primary-actions"><button class="secondary" id="profileMoreButton" type="button" aria-label="Profile menu">⋮</button><button class="secondary" id="editFounderProfile">Edit Profile</button><button class="secondary" id="shareFounderProfile">Share Profile</button><button class="secondary" id="founderSettings">Profile Settings</button></div><div class="profile-more-menu" id="profileMoreMenu" hidden><button type="button" id="openStarredPosts">★ Starred Posts</button></div><section class="starred-posts-panel" id="starredPostsPanel" hidden><div class="starred-posts-heading"><b>Starred Posts</b><button type="button" id="closeStarredPosts" aria-label="Close">×</button></div><div id="starredPostsList"></div></section>
         <button class="brand-collaboration-action" id="brandCollabFounder" type="button"><span aria-hidden="true">🤝</span> Brand Collaboration <span class="brand-collab-arrow" aria-hidden="true">›</span></button>
         <button class="admin-panel-entry" id="openFounderAdmin" type="button" hidden><span>♛</span><span><b>Admin Panel</b><small>Founder control center</small></span><span class="admin-entry-arrow">›</span></button>
         <div class="founder-content-tabs"><button class="selected" data-profile-tab="posts">Posts</button><button data-profile-tab="reels" disabled title="Reels will be enabled in a later phase">Reels · Later</button><button data-profile-tab="tagged">Tagged</button></div>
