@@ -1323,3 +1323,82 @@ body[data-theme="light"] .study-hub-overlay,body[data-theme="light"] .study-hub-
   #realPostFeed .real-post-card .post-head{padding-left:22px!important;padding-right:22px!important}
   #realPostFeed .real-post-card .post-media-frame{aspect-ratio:3/4!important}
 }
+
+/* ABAROX Home Feed final layout: compact app header, normal page scrolling, stable 3:4 posts */
+@media(max-width:540px){
+  .topbar{height:56px!important;min-height:56px!important;padding:0 12px!important;gap:8px!important}
+  .brand-logo{width:29px!important;height:29px!important}
+  .brand-copy>b{font-size:16px!important;letter-spacing:2px!important}
+  .brand-copy .tagline{font-size:5.5px!important;letter-spacing:.7px!important}
+  .topbar-right{gap:5px!important}
+  .personal-chat-shortcut,.topbar-chat-button{width:34px!important;height:34px!important}
+}
+.notification-shortcut,
+body[data-theme="light"] .notification-shortcut,
+body[data-theme="dark"] .notification-shortcut{
+  width:38px!important;height:38px!important;min-width:38px!important;
+  padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;outline:0!important;
+  color:var(--blue)!important;display:grid!important;place-items:center!important;
+}
+.notification-shortcut svg{width:25px!important;height:25px!important;stroke:currentColor!important;fill:none!important;stroke-width:1.9!important}
+.notification-shortcut:focus,.notification-shortcut:focus-visible{outline:none!important;box-shadow:none!important}
+.notification-indicator{border:0!important;box-shadow:none!important}
+#realPostFeed.real-post-feed{
+  display:flex!important;flex-direction:column!important;gap:20px!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overflow-y:visible!important;overflow-x:clip!important;
+  padding:0 0 18px!important;margin:0!important;
+  scroll-snap-type:none!important;overscroll-behavior:auto!important;
+}
+#realPostFeed .real-post-card{
+  display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;margin:0 0 8px!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  scroll-snap-align:none!important;scroll-snap-stop:normal!important;gap:0!important;
+}
+#realPostFeed .real-post-card .post-head{
+  order:0!important;display:flex!important;align-items:center!important;gap:10px!important;
+  min-height:54px!important;padding:7px 18px!important;margin:0!important;position:relative!important;
+}
+#realPostFeed .real-post-card .post-head .userpic{width:40px!important;height:40px!important;flex:0 0 40px!important}
+#realPostFeed .real-post-card .post-user-text{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+#realPostFeed .real-post-card .post-user-text b{font-size:15px!important;line-height:1.2!important}
+#realPostFeed .real-post-card .post-user-text .post-time-label{font-size:10px!important;line-height:1.2!important;color:var(--muted)!important}
+#realPostFeed .real-post-card .post-more-button{margin-left:auto!important;align-self:center!important;transform:none!important;padding:4px 8px!important;font-size:25px!important}
+#realPostFeed .real-post-card .post-report-menu{top:44px!important;right:14px!important;z-index:30!important}
+#realPostFeed .real-post-card .post-report-menu .post-delete-action{color:#d94848!important}
+#realPostFeed .real-post-card .post-media-frame{
+  order:1!important;display:block!important;position:relative!important;
+  width:100%!important;height:auto!important;aspect-ratio:3/4!important;
+  max-height:none!important;min-height:0!important;overflow:hidden!important;
+  background:transparent!important;
+}
+#realPostFeed .real-post-card .post-media-frame .real-post-image{
+  display:block!important;width:100%!important;height:100%!important;
+  min-height:0!important;max-height:none!important;aspect-ratio:3/4!important;
+  object-fit:contain!important;object-position:center center!important;
+  background:transparent!important;border-radius:0!important;
+  transform:scale(1)!important;transition:transform .2s ease!important;
+}
+#realPostFeed .real-post-card .post-media-frame .real-post-image.photo-zoomed{transform:scale(1.65)!important}
+#realPostFeed .real-post-card .post-actions{
+  order:2!important;display:flex!important;flex:0 0 auto!important;align-items:center!important;
+  gap:18px!important;margin:0!important;padding:9px 18px 6px!important;
+}
+#realPostFeed .real-post-card .post-actions button{border:0!important;background:transparent!important;padding:3px!important}
+#realPostFeed .real-post-card .post-actions .post-star-button{margin-left:auto!important;font-size:25px!important}
+#realPostFeed .real-post-card .post-caption-top{
+  order:3!important;display:grid!important;flex:0 0 auto!important;gap:5px!important;
+  padding:4px 18px 12px!important;margin:0!important;
+}
+#realPostFeed .real-post-card .post-like-count{font-size:13px!important}
+#realPostFeed .real-post-card .caption{font-size:13px!important;line-height:1.4!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+#realPostFeed .real-post-card .caption.caption-expanded{display:block!important;overflow:visible!important}
+#realPostFeed .real-post-card .caption-more{justify-self:start!important;padding:1px 0!important;font-size:11px!important}
+#realPostFeed .real-post-card .post-comments{order:4!important;flex:0 0 auto!important;margin:8px 12px!important}
+@media(max-width:540px){
+  #realPostFeed .real-post-card .post-head{padding-left:18px!important;padding-right:18px!important}
+  #realPostFeed .real-post-card .post-media-frame{width:100%!important;aspect-ratio:3/4!important}
+}
