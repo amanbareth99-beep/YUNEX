@@ -56,7 +56,9 @@
       <input class="search" id="exploreSearch" placeholder="Search username or ABAROX ID (e.g. @amanbareth / ABX-000001)…" autocomplete="off">
       <div class="hashtag-explore-row"><input class="search" id="hashtagExploreSearch" placeholder="Search posts by #hashtag…" autocomplete="off"><button type="button" class="secondary" id="hashtagExploreButton">Search</button></div>
       <div id="exploreSearchResults" class="explore-search-results" aria-live="polite">Username ya ABAROX ID se search karein.</div>
-      <div class="category-grid">
+      <h3 id="hashtagExploreHeading" hidden></h3>
+      <div id="hashtagExploreFeed" class="real-post-feed hashtag-explore-feed" aria-live="polite" hidden></div>
+      <div class="category-grid" id="exploreCategories">
         <button>🎭<b>Comedy</b></button><button>💃<b>Dancing</b></button><button>🎤<b>Singing</b></button><button>🎮<b>Gaming</b></button><button>🎨<b>Art</b></button><button>🌟<b>Talent</b></button>
       </div>
       <div class="notice">Search public profiles by username or ABAROX ID. Private profiles are shown only when your account has permission to view them.</div>

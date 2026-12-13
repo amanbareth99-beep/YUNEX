@@ -1402,3 +1402,20 @@ body[data-theme="dark"] .notification-shortcut{
   #realPostFeed .real-post-card .post-head{padding-left:18px!important;padding-right:18px!important}
   #realPostFeed .real-post-card .post-media-frame{width:100%!important;aspect-ratio:3/4!important}
 }
+
+
+/* ABAROX final Home Feed refinements: natural page scroll, clickable hashtags, larger chat shortcut */
+.real-post-feed,#realPostFeed.real-post-feed{
+  height:auto!important;max-height:none!important;min-height:0!important;
+  overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;
+  scroll-snap-type:none!important;scroll-padding:0!important;
+}
+.real-post-card{scroll-snap-align:none!important;scroll-snap-stop:normal!important}
+.personal-chat-shortcut{width:46px!important;height:46px!important;padding:5px!important}
+.personal-chat-shortcut svg{width:29px!important;height:29px!important;stroke-width:1.9!important}
+.post-hashtag-link{display:inline!important;border:0!important;padding:0!important;margin:0!important;background:transparent!important;color:#168bff!important;font:inherit!important;font-weight:650!important;cursor:pointer!important;text-decoration:none!important;vertical-align:baseline!important}
+.post-hashtag-link:active,.post-hashtag-link:focus-visible{text-decoration:underline!important;outline:none!important}
+.hashtag-explore-feed{margin-top:12px}
+#hashtagExploreHeading{font-size:17px;margin:16px 0 8px;color:var(--text)}
+@media(max-width:540px){.personal-chat-shortcut{width:44px!important;height:44px!important}.personal-chat-shortcut svg{width:28px!important;height:28px!important}}
+#hashtagExploreFeed[hidden],#hashtagExploreHeading[hidden]{display:none!important}

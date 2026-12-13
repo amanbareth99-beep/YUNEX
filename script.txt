@@ -1083,6 +1083,41 @@
   }
   document.getElementById('closeCommentSheet')?.addEventListener('click',closePostCommentSheet);
   document.getElementById('commentSheetOverlay')?.addEventListener('click',e=>{if(e.target.id==='commentSheetOverlay')closePostCommentSheet();});
+  function appendCaptionWithHashtags(node, text) {
+    const value = String(text || '');
+    const pattern = /(^|\s)(#[\p{L}\p{N}_]+)/gu;
+    let last = 0, match;
+    while ((match = pattern.exec(value)) !== null) {
+      const start = match.index + match[1].length;
+      if (start > last) node.append(document.createTextNode(value.slice(last, start)));
+      const tag = match[2].slice(1).toLowerCase();
+      const link = document.createElement('button');
+      link.type = 'button'; link.className = 'post-hashtag-link'; link.textContent = match[2];
+      link.setAttribute('aria-label', `Explore posts with hashtag ${match[2]}`);
+      link.addEventListener('click', () => openHashtagExplore(tag));
+      node.append(link);
+      last = start + match[2].length;
+    }
+    if (last < value.length) node.append(document.createTextNode(value.slice(last)));
+  }
+
+  function openHashtagExplore(tag) {
+    const clean = String(tag || '').replace(/^#/, '').trim().toLowerCase();
+    if (!clean) return;
+    const input = document.getElementById('hashtagExploreSearch');
+    if (input) input.value = '#' + clean;
+    const result = document.getElementById('hashtagExploreFeed');
+    if (result) result.hidden = false;
+    const heading = document.getElementById('hashtagExploreHeading');
+    if (heading) { heading.hidden = false; heading.textContent = `Posts with #${clean}`; }
+    const categories = document.getElementById('exploreCategories');
+    if (categories) categories.hidden = true;
+    const notice = document.getElementById('exploreSearchResults');
+    if (notice) notice.hidden = true;
+    renderView('explore');
+    loadPhotoFeed(clean, 'hashtagExploreFeed');
+  }
+
   function createPostCard(post, profile, imageUrl, liked, likeCount, musicUrl = null, starred = false, isOwner = false) {
     const article=document.createElement('article');article.className='post panel real-post-card';article.dataset.postId=post.id;
     const head=document.createElement('div');head.className='post-head';
@@ -1091,7 +1126,7 @@
     const more=document.createElement('button');more.type='button';more.className='post-more-button';more.textContent='⋮';more.setAttribute('aria-label','Post options');head.append(more);
     const meta=document.createElement('div');meta.className='post-caption-top';
     const likes=document.createElement('b');likes.className='post-like-count';likes.textContent=`${likeCount.toLocaleString('en-IN')} Likes`;
-    const caption=document.createElement('p');caption.className='caption';const captionAuthor=document.createElement('b');captionAuthor.textContent=`${profile?.full_name||'ABAROX User'} `;caption.append(captionAuthor,document.createTextNode(post.caption||''));
+    const caption=document.createElement('p');caption.className='caption';const captionAuthor=document.createElement('b');captionAuthor.textContent=`${profile?.full_name||'ABAROX User'} `;caption.append(captionAuthor);appendCaptionWithHashtags(caption,post.caption||'');
     const moreText=document.createElement('button');moreText.type='button';moreText.className='caption-more';moreText.textContent='More';moreText.addEventListener('click',()=>{caption.classList.toggle('caption-expanded');moreText.textContent=caption.classList.contains('caption-expanded')?'Less':'More';});
     meta.append(likes,caption,moreText);
     const mediaFrame=document.createElement('div');mediaFrame.className='post-media-frame';
@@ -1200,8 +1235,8 @@
       .subscribe();
   }
 
-  async function loadPhotoFeed(hashtag = null) {
-    const container = document.getElementById('realPostFeed');
+  async function loadPhotoFeed(hashtag = null, targetId = 'realPostFeed') {
+    const container = document.getElementById(targetId);
     if (!container || !yunexSupabase) return;
     const { data: sessionData } = await yunexSupabase.auth.getSession();
     const user = sessionData?.session?.user;
@@ -1247,7 +1282,7 @@
       const cards = await Promise.all(orderedPosts.map(async post => ({ post, url: await getSignedPostPhoto(post.image_path), musicUrl: post.music_path ? await getSignedPostPhoto(post.music_path).catch(()=>null) : null })));
       container.replaceChildren(...cards.map(({post,url,musicUrl}) => createPostCard(post, profileMap.get(post.user_id), url, mine.has(post.id), counts.get(post.id) || 0, musicUrl, myStarSet.has(post.id), post.user_id===user.id)));
       observePostViews(container, user.id);
-      const status = document.getElementById('feedStatus'); if (status) status.textContent = hashtag ? `#${hashtag}` : '● LATEST + FOR YOU';
+      const status = document.getElementById('feedStatus'); if (status && targetId === 'realPostFeed') status.textContent = hashtag ? `#${hashtag}` : '● LATEST + FOR YOU';
     } catch (error) {
       console.error('ABAROX feed load failed:', error);
       container.innerHTML = '<p class="notice">Posts load nahi ho paayi. Storage aur posts policies check karein.</p>';
@@ -1259,7 +1294,7 @@
     try{const {data}=await yunexSupabase.from('abarox_posts').select('hashtags').order('created_at',{ascending:false}).limit(40);const counts=new Map();(data||[]).forEach(row=>(row.hashtags||[]).forEach(tag=>counts.set(tag,(counts.get(tag)||0)+1)));const tags=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);box.replaceChildren();if(!tags.length)return;const label=document.createElement('small');label.textContent='Suggested hashtags';box.append(label);tags.forEach(([tag])=>{const b=document.createElement('button');b.type='button';b.textContent='#'+tag;b.addEventListener('click',()=>{const input=document.getElementById('captionInput');if(!input)return;const start=input.selectionStart,end=input.selectionEnd;const before=input.value.slice(0,start),after=input.value.slice(end);input.value=before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' '+after;input.focus();input.selectionStart=input.selectionEnd=(before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' ').length;});box.append(b);});}catch(e){console.warn('Hashtag suggestions unavailable:',e.message);}
   }
   document.getElementById('captionInput')?.addEventListener('focus',refreshHashtagSuggestions);
-  document.getElementById('hashtagExploreButton')?.addEventListener('click',()=>{const input=document.getElementById('hashtagExploreSearch');const tag=(input?.value||'').trim().replace(/^#/,'').toLowerCase();if(!tag)return alert('Hashtag type karein.');loadPhotoFeed(tag);renderView('feed');});
+  document.getElementById('hashtagExploreButton')?.addEventListener('click',()=>{const input=document.getElementById('hashtagExploreSearch');const tag=(input?.value||'').trim().replace(/^#/,'').toLowerCase();if(!tag)return alert('Hashtag type karein.');openHashtagExplore(tag);});
   document.getElementById('hashtagExploreSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('hashtagExploreButton')?.click();}});
 
   async function loadCurrentUserPhotoPosts(user) {
