@@ -1067,7 +1067,7 @@
 
   if (document.getElementById('demoPost')) document.getElementById('demoPost').addEventListener('click', publishPhotoPost);
 
-  function formatPostTime(value){const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';return d.toLocaleDateString([], {day:'2-digit',month:'short'})+' · '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
+  function formatPostTime(value){const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';return d.toLocaleDateString([], {day:'2-digit',month:'short'})+' · '+d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:true});}
   function openPostCommentSheet(post,panel,article){
     if(post.comments_enabled===false)return;
     const overlay=document.getElementById('commentSheetOverlay'),body=document.getElementById('commentSheetBody');if(!overlay||!body)return;
