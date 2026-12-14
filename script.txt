@@ -241,9 +241,12 @@
           const empty=document.querySelector('#chatMessages .chat-empty-state');if(empty)empty.remove();
           renderSupabaseMessage(payload.new,viewerId);
           rememberMilestoneMessage(payload.new);refreshChatMilestones();
-          if(payload.new.sender_id!==viewerId && document.visibilityState==='visible'){
-            markChatMessagesDelivered(conversationId);
-            window.setTimeout(()=>markChatMessagesSeen(conversationId),700);
+          if(payload.new.sender_id!==viewerId){
+            triggerChatWordAnimation(payload.new.body || '');
+            if(document.visibilityState==='visible'){
+              markChatMessagesDelivered(conversationId);
+              window.setTimeout(()=>markChatMessagesSeen(conversationId),700);
+            }
           }
         })
         .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
@@ -2674,6 +2677,85 @@
     window.visualViewport.addEventListener('scroll', repositionKissGifLayer, {passive:true});
   }
 
+  // Word-triggered transparent chat GIFs. Each source GIF has no loop extension,
+  // so the browser plays it once and holds its final frame until the overlay fades.
+  const wordGifConfig = {
+    miss: {file:'miss-you.gif', duration:3780},
+    angry: {file:'angry.gif', duration:1760},
+    horror: {file:'horror.gif', duration:1760},
+    birthday: {file:'birthday.gif', duration:1620}
+  };
+  const wordGifLastPlayed = new Map();
+  let activeWordGifLayer = null;
+  function playWordTriggeredGif(kind) {
+    const config=wordGifConfig[kind]; if(!config) return false;
+    const now=Date.now(); if(now-(wordGifLastPlayed.get(kind)||0)<1800) return false;
+    const zone=getKissGifChatZone(); if(!zone) return false;
+    wordGifLastPlayed.set(kind,now);
+    if(activeWordGifLayer) activeWordGifLayer.remove();
+    const layer=document.createElement('div'); layer.className='abx-kiss-gif-layer'; layer.setAttribute('aria-hidden','true');
+    Object.assign(layer.style,{left:`${zone.left}px`,top:`${zone.top}px`,width:`${zone.width}px`,height:`${zone.height}px`});
+    const img=document.createElement('img'); img.className='abx-kiss-gif-image'; img.alt=''; img.draggable=false;
+    img.src=new URL('./assets/reactions/'+config.file,document.baseURI).href;
+    img.onerror=()=>{layer.remove();if(activeWordGifLayer===layer)activeWordGifLayer=null;console.error('[ABAROX reaction GIF] Failed to load:',img.src);};
+    img.onload=()=>layer.classList.add('is-visible');
+    layer.appendChild(img);document.body.appendChild(layer);activeWordGifLayer=layer;
+    window.setTimeout(()=>layer.classList.add('is-fading'),config.duration);
+    window.setTimeout(()=>{layer.remove();if(activeWordGifLayer===layer)activeWordGifLayer=null;},config.duration+400);
+    return true;
+  }
+  function normalizeChatTriggerText(value){return String(value||'').toLowerCase().replace(/[’']/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();}
+  function isMissYouTrigger(value){
+    const raw=String(value||''); const n=normalizeChatTriggerText(raw);
+    if(/[😞😔]/u.test(raw) && !/\b(dont|do not|never|not|no|nahi|nahin|mat|stop)\b.{0,35}\b(miss|yaad|yad)\b/i.test(n))return true;
+    if(!n)return false;
+    if(/\b(dont|do not|never|not|no|nahi|nahin|mat|stop)\b.{0,35}\b(miss|yaad|yad)\b/i.test(n))return false;
+    if(/\b(miss me|dont miss|do not miss|never miss|miss mat|yaad mat|yad mat)\b/i.test(n))return false;
+    return /\b(i miss you|i am missing you|im missing you|miss you|i miss u|miss u)\b/i.test(n)
+      || /\b(main|mai|me)\b.{0,24}\b(tumhe|tumko|tujhe|aapko)\b.{0,24}\b(bahut|bohot|bhot)?\s*(yaad|yad)\b.{0,28}\b(kar raha hu|kar rahi hu|aa rahi hai|aa raha hai)\b/i.test(n);
+  }
+  function isAngryTrigger(value){
+    const raw=String(value||''); const n=normalizeChatTriggerText(raw);
+    if(/[😠😡]/u.test(raw))return true;
+    if(!n)return false;
+    if(/\b(tum|tu|aap|you)\b.{0,24}\b(gussa|gusse)\b.{0,20}\b(mat|nahi|nahin|kyon|kyo|kyu|why|dont|do not)\b/i.test(n))return false;
+    if(/\b(gusse me ho abhi|gussa kyo ho|gussa kyu ho|why are you angry|dont be angry|do not be angry|dont get angry|do not get angry)\b/i.test(n))return false;
+    if(/\bmujhe\s+gussa\s+mat\s+dilao\b/i.test(n))return true;
+    return /\b(main|mai|me)\b.{0,22}\b(bahut|bohot|bhot)?\s*(gussa|gusse)\b.{0,18}\b(hu|hoon|hun|me hu|mein hu)\b/i.test(n)
+      || /\bmujhe gussa aa raha hai\b|\bmai gusse me hu\b|\bmain gusse mein hoon\b/i.test(n);
+  }
+  function isHorrorTrigger(value){
+    const raw=String(value||''); const n=normalizeChatTriggerText(raw);
+    if(/[👻💀☠️😈👿]/u.test(raw))return true;
+    return /\b(bhatakti aatma|bhatakti atma|bhootni|chudail|tonhi)\b/i.test(n);
+  }
+  function isBirthdayWishTrigger(value){
+    const n=normalizeChatTriggerText(value); if(!n)return false;
+    return /\bhappy birthday( to you)?\b/i.test(n)
+      || /\bjanm din mubarak ho\b/i.test(n)
+      || /\bjanm din ki dher sari shubhkamnaye\b/i.test(n);
+  }
+  function triggerChatWordAnimation(value){
+    if(isMissYouTrigger(value)){playWordTriggeredGif('miss');return 'miss';}
+    if(isAngryTrigger(value)){playWordTriggeredGif('angry');return 'angry';}
+    if(isHorrorTrigger(value)){playWordTriggeredGif('horror');return 'horror';}
+    if(isBirthdayWishTrigger(value)){playWordTriggeredGif('birthday');return 'birthday';}
+    if(isKissTrigger(value)){playKissGif();return 'kiss';}
+    if(isLoveTrigger(value)){playLoveGif();return 'love';}
+    return null;
+  }
+  window.addEventListener('resize',()=>{if(!activeWordGifLayer)return;const zone=getKissGifChatZone();if(zone)Object.assign(activeWordGifLayer.style,{left:`${zone.left}px`,top:`${zone.top}px`,width:`${zone.width}px`,height:`${zone.height}px`});},{passive:true});
+
+  // Block browser-level pinch zoom everywhere except the dedicated photo editor,
+  // which handles its own two-pointer zoom and pan gestures.
+  const isDedicatedPhotoGesture = target => !!target?.closest?.('.photo-stage,.photo-adjust-preview');
+  document.addEventListener('touchmove',event=>{
+    if(event.touches?.length>1 && !isDedicatedPhotoGesture(event.target)) event.preventDefault();
+  },{passive:false,capture:true});
+  ['gesturestart','gesturechange','gestureend'].forEach(type=>document.addEventListener(type,event=>{
+    if(!isDedicatedPhotoGesture(event.target)) event.preventDefault();
+  },{passive:false,capture:true}));
+
   if (chatForm) chatForm.addEventListener('submit', async event => {
     event.preventDefault();
     const value = chatInput?.value.trim();
@@ -2690,8 +2772,7 @@
       if(error)throw error;
       renderSupabaseMessage(data,currentProfileAuthUser.id);
       rememberMilestoneMessage(data);refreshChatMilestones();
-      if (isKissTrigger(value)) requestAnimationFrame(playKissGif);
-      else if (isLoveTrigger(value)) requestAnimationFrame(playLoveGif);
+      requestAnimationFrame(()=>triggerChatWordAnimation(value));
       chatInput.value='';chatInput.focus({preventScroll:true});
     } catch(error) {
       console.warn('Message send failed:',error.message);

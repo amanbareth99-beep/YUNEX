@@ -907,7 +907,7 @@ body[data-theme="light"] .explore-result-item small{color:#64788f!important}
 .abx-kiss-gif-layer{position:fixed;z-index:2;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:0;transition:opacity .35s ease;}
 .abx-kiss-gif-layer.is-visible{opacity:1;}
 .abx-kiss-gif-layer.is-fading{opacity:0;}
-.abx-kiss-gif-image{display:block;width:min(92%,420px);height:min(88%,420px);max-width:100%;max-height:100%;object-fit:contain;opacity:.28;filter:saturate(.72);}
+.abx-kiss-gif-image{display:block;width:min(92%,420px);height:min(88%,420px);max-width:100%;max-height:100%;object-fit:contain;opacity:.45;filter:saturate(.72);}
 @media(prefers-reduced-motion:reduce){.abx-kiss-gif-layer{transition:none;}}
 
 /* ABAROX pending chat updates */
@@ -1544,3 +1544,10 @@ body[data-theme="dark"] .notification-shortcut{
 .personal-chat-shortcut svg,.explore-shortcut svg,.notification-shortcut svg{width:27px!important;height:27px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
 .explore-shortcut{color:var(--text)!important;cursor:pointer!important;}
 @media(max-width:540px){.topbar-right{gap:clamp(7px,2vw,13px)!important}.personal-chat-shortcut,.explore-shortcut,.notification-shortcut{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex-basis:48px!important;}}
+
+
+/* Keep the page itself from pinch-zooming; dedicated photo editors retain their own gestures. */
+html,body{touch-action:pan-y;overscroll-behavior-x:none;}
+body{ -webkit-text-size-adjust:100%; }
+.photo-stage,.photo-adjust-preview{touch-action:none!important;}
+.post-media-frame .real-post-image,#realPostFeed .post-media-frame .real-post-image{touch-action:pan-y!important;}
