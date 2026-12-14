@@ -1528,3 +1528,19 @@ body[data-theme="dark"] .notification-shortcut{
   #realPostFeed.real-post-feed{gap:4px!important}
   #realPostFeed .real-post-card{margin-bottom:1px!important}
 }
+
+
+/* ABAROX Home Feed final polish: crown, profile links, anchored double-tap zoom, aligned header */
+#realPostFeed .post-founder-crown{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:19px!important;height:19px!important;vertical-align:middle!important;color:#e5b84b!important;filter:drop-shadow(0 1px 2px #9a6b1240)!important;}
+#realPostFeed .post-founder-crown svg{display:block!important;width:18px!important;height:18px!important;fill:#e5b84b!important;stroke:#9b701e!important;stroke-width:1.1!important;stroke-linejoin:round!important;}
+#realPostFeed .post-profile-link{cursor:pointer!important;}
+#realPostFeed .post-profile-link:focus-visible{outline:2px solid #168bff!important;outline-offset:3px!important;border-radius:5px!important;}
+#realPostFeed .post-media-frame .real-post-image{transform-origin:var(--photo-zoom-origin,center center)!important;touch-action:pan-y pinch-zoom!important;}
+#realPostFeed .post-media-frame .real-post-image.photo-zoomed{transform:scale(1.75)!important;}
+#realPostFeed .post-like-button .post-heart-icon{width:23px!important;height:23px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;flex:0 0 23px!important;}
+#realPostFeed .post-like-button.liked .post-heart-icon{fill:#ed4264!important;stroke:#ed4264!important;}
+.topbar-right{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:clamp(10px,2.8vw,22px)!important;}
+.personal-chat-shortcut,.explore-shortcut,.notification-shortcut{width:50px!important;height:50px!important;min-width:50px!important;min-height:50px!important;flex:0 0 50px!important;display:grid!important;place-items:center!important;transform:none!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;padding:8px!important;}
+.personal-chat-shortcut svg,.explore-shortcut svg,.notification-shortcut svg{width:27px!important;height:27px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+.explore-shortcut{color:var(--text)!important;cursor:pointer!important;}
+@media(max-width:540px){.topbar-right{gap:clamp(7px,2vw,13px)!important}.personal-chat-shortcut,.explore-shortcut,.notification-shortcut{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;flex-basis:48px!important;}}
