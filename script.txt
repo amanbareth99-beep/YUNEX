@@ -1121,12 +1121,13 @@
   function createPostCard(post, profile, imageUrl, liked, likeCount, musicUrl = null, starred = false, isOwner = false) {
     const article=document.createElement('article');article.className='post panel real-post-card';article.dataset.postId=post.id;
     const head=document.createElement('div');head.className='post-head';
-    const avatar=document.createElement('div');avatar.className='userpic';avatar.textContent=(profile?.full_name||'A').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
-    const author=document.createElement('div');author.className='post-user-text';const name=document.createElement('b');name.textContent=profile?.full_name||'ABAROX User';const posted=document.createElement('small');posted.className='post-time-label';posted.textContent=formatPostTime(post.created_at);author.append(name,posted);head.append(avatar,author);
+    const avatar=document.createElement('div');avatar.className='userpic post-profile-avatar';avatar.textContent=(profile?.full_name||'A').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+    if(profile?.avatar_path){const avatarUrl=/^https?:\/\//i.test(profile.avatar_path)?profile.avatar_path:yunexSupabase.storage.from('avatars').getPublicUrl(profile.avatar_path).data?.publicUrl;if(avatarUrl){const avatarImage=document.createElement('img');avatarImage.className='post-profile-avatar-image';avatarImage.src=avatarUrl;avatarImage.alt=(profile?.full_name||'User')+' profile photo';avatarImage.loading='lazy';avatar.replaceChildren(avatarImage);}}
+    const author=document.createElement('div');author.className='post-user-text';const name=document.createElement('b');name.className='post-author-name';name.textContent=profile?.full_name||'ABAROX User';if(post.user_id===FOUNDER_AUTH_ID){const crown=document.createElement('span');crown.className='post-founder-crown';crown.textContent='♛';crown.setAttribute('aria-label','ABAROX Founder');crown.title='ABAROX Founder';name.append(crown);}const posted=document.createElement('small');posted.className='post-time-label';posted.textContent=formatPostTime(post.created_at);author.append(name,posted);head.append(avatar,author);
     const more=document.createElement('button');more.type='button';more.className='post-more-button';more.textContent='⋮';more.setAttribute('aria-label','Post options');head.append(more);
     const meta=document.createElement('div');meta.className='post-caption-top';
     const likes=document.createElement('b');likes.className='post-like-count';likes.textContent=`${likeCount.toLocaleString('en-IN')} Likes`;
-    const caption=document.createElement('p');caption.className='caption';const captionAuthor=document.createElement('b');captionAuthor.textContent=`${profile?.full_name||'ABAROX User'} `;caption.append(captionAuthor);appendCaptionWithHashtags(caption,post.caption||'');
+    const caption=document.createElement('p');caption.className='caption';appendCaptionWithHashtags(caption,post.caption||'');
     const moreText=document.createElement('button');moreText.type='button';moreText.className='caption-more';moreText.textContent='More';moreText.addEventListener('click',()=>{caption.classList.toggle('caption-expanded');moreText.textContent=caption.classList.contains('caption-expanded')?'Less':'More';});
     meta.append(likes,caption,moreText);
     const mediaFrame=document.createElement('div');mediaFrame.className='post-media-frame';
@@ -1251,7 +1252,7 @@
       const ids = [...new Set(posts.map(post => post.user_id))];
       const postIds = posts.map(post => post.id);
       const [{ data: profiles }, { data: likes }, { data: myLikes }, { data: interests }, { data: myStars }] = await Promise.all([
-        yunexSupabase.from('profiles').select('id,full_name,username').in('id', ids),
+        yunexSupabase.from('profiles').select('id,full_name,username,avatar_path').in('id', ids),
         yunexSupabase.from('abarox_post_likes').select('post_id').in('post_id', postIds),
         yunexSupabase.from('abarox_post_likes').select('post_id').eq('user_id', user.id).in('post_id', postIds),
         yunexSupabase.from('abarox_hashtag_interests').select('hashtag,score').eq('user_id', user.id),

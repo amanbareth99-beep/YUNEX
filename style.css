@@ -1502,3 +1502,29 @@ body[data-theme="dark"] .notification-shortcut{
   .brand{gap:8px!important}
   .personal-chat-shortcut{transform:translateY(-2px)!important}
 }
+
+/* ABAROX feed identity and caption refinement: square profile photo, founder crown, compact posts */
+#realPostFeed .real-post-card .post-head .post-profile-avatar{
+  width:40px!important;height:40px!important;flex:0 0 40px!important;
+  border-radius:12px!important;overflow:hidden!important;position:relative!important;
+  display:grid!important;place-items:center!important;
+}
+#realPostFeed .real-post-card .post-profile-avatar-image{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  display:block!important;object-fit:cover!important;border-radius:inherit!important;
+}
+#realPostFeed .real-post-card .post-user-text .post-author-name{
+  display:inline-flex!important;align-items:center!important;gap:5px!important;
+}
+#realPostFeed .real-post-card .post-founder-crown{
+  display:inline-block!important;color:#e5ad32!important;font-size:18px!important;
+  line-height:1!important;text-shadow:0 1px 3px #9a6b12!important;
+}
+#realPostFeed .real-post-card .post-caption-top{row-gap:3px!important;padding-bottom:4px!important}
+#realPostFeed.real-post-feed{gap:5px!important}
+#realPostFeed .real-post-card{margin-bottom:2px!important}
+@media(max-width:700px){
+  #realPostFeed .real-post-card .post-head .post-profile-avatar{border-radius:12px!important}
+  #realPostFeed.real-post-feed{gap:4px!important}
+  #realPostFeed .real-post-card{margin-bottom:1px!important}
+}
