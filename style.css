@@ -1452,3 +1452,53 @@ body[data-theme="dark"] .notification-shortcut{
   #realPostFeed .real-post-card .post-media-frame{width:100vw!important;max-width:100vw!important;aspect-ratio:3/4!important}
   .personal-chat-shortcut{transform:translateY(-2px)!important}
 }
+
+
+/* ABAROX Home Feed correction 2026-12-14: remove header gap and make media truly edge-to-edge */
+@media(max-width:700px){
+  main:has(>#feed.view.active){
+    width:100%!important;max-width:100%!important;margin:0!important;
+    padding:0 0 calc(100px + env(safe-area-inset-bottom,0px))!important;
+  }
+  #feed.view.active{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;}
+  #feed.view.active .real-post-feed{
+    width:100%!important;max-width:100%!important;margin:0!important;padding:0 0 16px!important;
+    gap:18px!important;overflow:visible!important;
+  }
+  #realPostFeed .real-post-card{
+    width:100%!important;max-width:100%!important;margin:0 0 8px!important;padding:0!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+  }
+  #realPostFeed .real-post-card .post-head{
+    min-height:48px!important;padding:1px 16px 3px!important;margin:0!important;
+    gap:10px!important;align-items:center!important;
+  }
+  #realPostFeed .real-post-card .post-head .userpic{
+    width:40px!important;height:40px!important;flex:0 0 40px!important;
+  }
+  #realPostFeed .real-post-card .post-user-text{
+    display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;
+  }
+  #realPostFeed .real-post-card .post-user-text b{font-size:15px!important;line-height:1.2!important}
+  #realPostFeed .real-post-card .post-user-text .post-time-label{
+    display:block!important;font-size:10px!important;line-height:1.2!important;margin:0!important;
+  }
+  #realPostFeed .real-post-card .post-more-button{
+    margin-left:auto!important;margin-right:0!important;align-self:center!important;transform:none!important;
+  }
+  #realPostFeed .real-post-card .post-media-frame{
+    display:block!important;position:relative!important;box-sizing:border-box!important;
+    width:100vw!important;max-width:100vw!important;margin-left:calc(50% - 50vw)!important;
+    padding:0!important;aspect-ratio:3/4!important;height:auto!important;min-height:0!important;
+    max-height:none!important;overflow:hidden!important;background:#080d16!important;
+  }
+  #realPostFeed .real-post-card .post-media-frame .real-post-image{
+    display:block!important;box-sizing:border-box!important;width:100%!important;height:100%!important;
+    min-height:0!important;max-height:none!important;aspect-ratio:3/4!important;
+    object-fit:cover!important;object-position:center center!important;
+    margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  }
+  .brand-logo{width:38px!important;height:38px!important;flex:0 0 38px!important;}
+  .brand{gap:8px!important}
+  .personal-chat-shortcut{transform:translateY(-2px)!important}
+}
