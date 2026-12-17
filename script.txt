@@ -1135,7 +1135,7 @@
     const moreText=document.createElement('button');moreText.type='button';moreText.className='caption-more';moreText.textContent='More';moreText.addEventListener('click',()=>{caption.classList.toggle('caption-expanded');moreText.textContent=caption.classList.contains('caption-expanded')?'Less':'More';});
     meta.append(likes,caption,moreText);
     const mediaFrame=document.createElement('div');mediaFrame.className='post-media-frame';
-    const image=document.createElement('img');image.className='real-post-image';image.src=imageUrl;image.alt='ABAROX photo post';image.loading='lazy';image.decoding='async';image.setAttribute('role','button');image.setAttribute('tabindex','0');image.setAttribute('aria-label','Double tap to zoom or restore photo');const setPhotoZoom=(zoomed,x,y)=>{if(zoomed){const r=image.getBoundingClientRect();image.style.setProperty('--photo-zoom-origin',`${Math.max(0,Math.min(100,((x-r.left)/r.width)*100))}% ${Math.max(0,Math.min(100,((y-r.top)/r.height)*100))}%`);}image.classList.toggle('photo-zoomed',zoomed);image.setAttribute('aria-pressed',zoomed?'true':'false');};let lastPhotoTap=0,lastPhotoPoint=null;image.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;if(image.classList.contains('photo-zoomed')){setPhotoZoom(false);lastPhotoTap=0;lastPhotoPoint=null;return;}const now=Date.now(),point={x:e.clientX,y:e.clientY};if(now-lastPhotoTap<360&&lastPhotoPoint&&Math.hypot(point.x-lastPhotoPoint.x,point.y-lastPhotoPoint.y)<42){setPhotoZoom(true,point.x,point.y);lastPhotoTap=0;lastPhotoPoint=null;}else{lastPhotoTap=now;lastPhotoPoint=point;}});image.addEventListener('dblclick',e=>{e.preventDefault();if(!image.classList.contains('photo-zoomed'))setPhotoZoom(true,e.clientX,e.clientY);else setPhotoZoom(false);});image.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPhotoZoom(!image.classList.contains('photo-zoomed'));}});mediaFrame.append(image);
+    const image=document.createElement('img');image.className='real-post-image';image.src=imageUrl;image.alt='ABAROX photo post';image.loading='lazy';image.decoding='async';image.setAttribute('role','button');image.setAttribute('tabindex','0');image.setAttribute('aria-label','Double tap to zoom or restore photo');const setPhotoZoom=(zoomed,x,y)=>{if(zoomed){const r=image.getBoundingClientRect();image.style.setProperty('--photo-zoom-origin',`${Math.max(0,Math.min(100,((x-r.left)/r.width)*100))}% ${Math.max(0,Math.min(100,((y-r.top)/r.height)*100))}%`);}image.classList.toggle('photo-zoomed',zoomed);image.setAttribute('aria-pressed',zoomed?'true':'false');};let lastPhotoTap=0,lastPhotoPoint=null,lastTouchZoomAt=0;image.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;if(image.classList.contains('photo-zoomed')){setPhotoZoom(false);lastPhotoTap=0;lastPhotoPoint=null;return;}const now=Date.now(),point={x:e.clientX,y:e.clientY};if(now-lastPhotoTap<360&&lastPhotoPoint&&Math.hypot(point.x-lastPhotoPoint.x,point.y-lastPhotoPoint.y)<42){setPhotoZoom(true,point.x,point.y);lastTouchZoomAt=Date.now();lastPhotoTap=0;lastPhotoPoint=null;}else{lastPhotoTap=now;lastPhotoPoint=point;}});image.addEventListener('dblclick',e=>{e.preventDefault();if(Date.now()-lastTouchZoomAt<600)return;if(!image.classList.contains('photo-zoomed'))setPhotoZoom(true,e.clientX,e.clientY);else setPhotoZoom(false);});image.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPhotoZoom(!image.classList.contains('photo-zoomed'));}});mediaFrame.append(image);
     const actions=document.createElement('div');actions.className='post-actions feed-action-row';
     const like=document.createElement('button');like.type='button';like.className=`post-like-button${liked?' liked':''}`;like.innerHTML=`<svg class="post-heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg> <span>Like</span>`;like.addEventListener('click',()=>togglePostLike(post,like));
     const comment=document.createElement('button');comment.type='button';comment.className='post-comment-button';comment.innerHTML='◯ <span>Comment</span>';comment.disabled=post.comments_enabled===false;
@@ -1144,7 +1144,8 @@
     actions.append(like,comment,share,star);article.append(head,mediaFrame,actions,meta);
     const menu=document.createElement('div');menu.className='post-report-menu';menu.hidden=true;
     const report=document.createElement('button');report.type='button';report.textContent='Report Post';report.addEventListener('click',async()=>{menu.hidden=true;const reasons=['Spam or misleading','Harassment or bullying','Hate or abusive content','Nudity or sexual content','Violence or dangerous content','Copyright or intellectual property','Other'];const choice=prompt('Report reason:\n'+reasons.map((x,i)=>`${i+1}. ${x}`).join('\n')+'\n\nNumber select karein (1-7):','1');if(choice===null)return;const reason=reasons[Number(choice)-1];if(!reason){alert('Valid report reason select karein.');return;}const {data}=await yunexSupabase.auth.getSession();const user=data?.session?.user;if(!user){alert('Report karne ke liye login karein.');return;}const {error}=await yunexSupabase.from('abarox_post_reports').insert({post_id:post.id,reporter_id:user.id,reported_user_id:post.user_id,reason});if(error)alert('Report submit nahi hui. Home Feed SQL setup run karein. '+error.message);else alert('Report ABAROX Admin ko bhej di gayi hai.');});menu.append(report);
-    if(isOwner){const del=document.createElement('button');del.type='button';del.className='post-delete-action';del.textContent='Delete Post';del.addEventListener('click',async()=>{menu.hidden=true;if(!confirm('Kya aap is post ko permanently delete karna chahte hain?'))return;del.disabled=true;del.textContent='Deleting…';try{const {data:current}=await yunexSupabase.auth.getSession();const owner=current?.session?.user;if(!owner||owner.id!==post.user_id)throw new Error('Sirf post owner apni post delete kar sakta hai.');const {data:deleted,error}=await yunexSupabase.from('abarox_posts').delete().eq('id',post.id).eq('user_id',owner.id).select('id').maybeSingle();if(error)throw error;if(!deleted)throw new Error('Post delete permission nahi mili. Supabase owner-delete SQL policy check karein.');article.remove();const paths=[post.image_path,post.original_image_path,post.music_path].filter(Boolean);if(paths.length){const {error:storageError}=await yunexSupabase.storage.from(POST_BUCKET).remove([...new Set(paths)]);if(storageError)console.warn('Post deleted but media cleanup failed:',storageError.message);}showPostMessage('Post successfully delete ho gayi.');}catch(error){alert('Post delete nahi hui: '+(error.message||error));del.disabled=false;del.textContent='Delete Post';}});menu.append(del);}
+    if(isOwner){const visibility=document.createElement('button');visibility.type='button';visibility.className='post-visibility-action';visibility.textContent=post.is_hidden?'Unhide Post':'Hide Post';visibility.addEventListener('click',async()=>{menu.hidden=true;try{const {data:session}=await yunexSupabase.auth.getSession();const owner=session?.session?.user;if(!owner||owner.id!==post.user_id)throw new Error('Sirf post owner visibility badal sakta hai.');const {data:updated,error}=await yunexSupabase.from('abarox_posts').update({is_hidden:!post.is_hidden}).eq('id',post.id).eq('user_id',owner.id).select('id,is_hidden').maybeSingle();if(error)throw error;if(!updated)throw new Error('Supabase update policy ne request allow nahi ki.');post.is_hidden=!!updated.is_hidden;article.classList.toggle('post-is-hidden',post.is_hidden);visibility.textContent=post.is_hidden?'Unhide Post':'Hide Post';let mark=article.querySelector('.post-hidden-indicator');if(post.is_hidden&&!mark){mark=document.createElement('span');mark.className='post-hidden-indicator';mark.textContent='🔒 Hidden';head.append(mark);}else if(!post.is_hidden)mark?.remove();if(currentProfileAuthUser?.id===owner.id)await loadCurrentUserPhotoPosts(owner);showPostMessage(post.is_hidden?'Post hide ho gayi.':'Post unhide ho gayi.');}catch(e){alert('Post visibility update nahi hui: '+(e.message||e));}});menu.append(visibility);const del=document.createElement('button');del.type='button';del.className='post-delete-action';del.textContent='Delete Post';del.addEventListener('click',async()=>{menu.hidden=true;if(!confirm('Kya aap is post ko permanently delete karna chahte hain?'))return;del.disabled=true;del.textContent='Deleting…';try{const {data:current}=await yunexSupabase.auth.getSession();const owner=current?.session?.user;if(!owner||owner.id!==post.user_id)throw new Error('Sirf post owner apni post delete kar sakta hai.');const {data:deleted,error}=await yunexSupabase.from('abarox_posts').delete().eq('id',post.id).eq('user_id',owner.id).select('id').maybeSingle();if(error)throw error;if(!deleted)throw new Error('Post delete permission nahi mili. Supabase owner-delete SQL policy check karein.');article.remove();const paths=[post.image_path,post.original_image_path,post.music_path].filter(Boolean);if(paths.length){const {error:storageError}=await yunexSupabase.storage.from(POST_BUCKET).remove([...new Set(paths)]);if(storageError)console.warn('Post deleted but media cleanup failed:',storageError.message);}showPostMessage('Post successfully delete ho gayi.');}catch(error){alert('Post delete nahi hui: '+(error.message||error));del.disabled=false;del.textContent='Delete Post';}});menu.append(del);}
+    if(isOwner&&post.is_hidden){const hiddenMark=document.createElement('span');hiddenMark.className='post-hidden-indicator';hiddenMark.textContent='🔒 Hidden';head.append(hiddenMark);article.classList.add('post-is-hidden');}
     head.append(menu);more.addEventListener('click',e=>{e.stopPropagation();document.querySelectorAll('.post-report-menu').forEach(x=>{if(x!==menu)x.hidden=true;});menu.hidden=!menu.hidden;});document.addEventListener('click',e=>{if(!head.contains(e.target))menu.hidden=true;});
     if(musicUrl){const audioWrap=document.createElement('div');audioWrap.className='post-music-player';const label=document.createElement('span');label.textContent='♫ '+(post.music_title||'Post music');const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=musicUrl;audioWrap.append(label,audio);article.append(audioWrap);}
     const commentPanel=document.createElement('section');commentPanel.className='post-comments';commentPanel.dataset.postComments=post.id;commentPanel.hidden=true;const commentHeading=document.createElement('b');commentHeading.className='comment-heading';commentHeading.textContent='Comments';const commentList=document.createElement('div');commentList.className='comment-list';commentList.textContent='Loading comments…';const composer=document.createElement('form');composer.className='comment-composer';const commentInput=document.createElement('input');commentInput.type='text';commentInput.maxLength=2000;commentInput.placeholder='Write a comment…';commentInput.required=true;const send=document.createElement('button');send.type='submit';send.textContent='Send';composer.append(commentInput,send);composer.addEventListener('submit',async event=>{event.preventDefault();if(post.comments_enabled===false)return;await submitPostComment(post,commentInput,composer.dataset.replyTo||null,commentList);});commentPanel.append(commentHeading,commentList,composer);comment.addEventListener('click',()=>openPostCommentSheet(post,commentPanel,article));if(post.comments_enabled===false){commentPanel.innerHTML='<p class="comments-disabled-note">Comments are turned off for this post.</p>';comment.disabled=true;}article.append(commentPanel);if(post.comments_enabled!==false)loadPostComments(post,commentList);return article;
@@ -1248,13 +1249,15 @@
     if (!user) { container.innerHTML = '<p class="notice">Login karke ABAROX community posts dekhein.</p>'; return; }
     container.innerHTML = '<p class="notice">Posts load ho rahi hain…</p>';
     try {
-      let query = yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,created_at').order('created_at', { ascending: false }).limit(40);
+      let query = yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,is_hidden,created_at').order('created_at', { ascending: false }).limit(40);
       if (hashtag) query = query.contains('hashtags', [hashtag]);
       const { data: posts, error } = await query;
       if (error) throw error;
-      if (!posts?.length) { container.innerHTML = `<p class="notice">${hashtag ? `#${hashtag} ke liye abhi koi post nahi hai.` : 'Abhi koi photo post nahi hai. Pehli photo share karein!'}</p>`; return; }
-      const ids = [...new Set(posts.map(post => post.user_id))];
-      const postIds = posts.map(post => post.id);
+      const visiblePosts = (posts || []).filter(post => post.is_hidden !== true);
+      if (!visiblePosts.length) { container.innerHTML = `<p class="notice">${hashtag ? `#${hashtag} ke liye abhi koi post nahi hai.` : 'Abhi koi photo post nahi hai. Pehli photo share karein!'}</p>`; return; }
+      const uniqueVisiblePosts = [...new Map(visiblePosts.filter(post => post?.id).map(post => [String(post.id), post])).values()];
+      const ids = [...new Set(uniqueVisiblePosts.map(post => post.user_id))];
+      const postIds = uniqueVisiblePosts.map(post => post.id);
       const [{ data: profiles }, { data: likes }, { data: myLikes }, { data: interests }, { data: myStars }] = await Promise.all([
         yunexSupabase.from('profiles').select('id,full_name,username,avatar_path,is_private,yunex_id').in('id', ids),
         yunexSupabase.from('abarox_post_likes').select('post_id').in('post_id', postIds),
@@ -1268,14 +1271,14 @@
       const myStarSet = new Set((myStars || []).map(row => row.post_id));
       const interestMap = new Map((interests || []).map(item => [String(item.hashtag).toLowerCase(), Number(item.score) || 0]));
       // Mix personalized hashtag matches with newest posts; freshness remains the default order.
-      let orderedPosts = posts;
+      let orderedPosts = uniqueVisiblePosts;
       if (!hashtag && interestMap.size) {
-        const ranked = posts.map((post, index) => ({ post, index, score: (post.hashtags || []).reduce((sum, tag) => sum + (interestMap.get(String(tag).toLowerCase()) || 0), 0) }))
+        const ranked = uniqueVisiblePosts.map((post, index) => ({ post, index, score: (post.hashtags || []).reduce((sum, tag) => sum + (interestMap.get(String(tag).toLowerCase()) || 0), 0) }))
           .filter(item => item.score > 0 && item.post.user_id !== user.id && !mine.has(item.post.id)).sort((a,b) => b.score - a.score || a.index - b.index);
         const recommendations = []; const seenCreators = new Set();
         ranked.forEach(item => { if (!seenCreators.has(item.post.user_id)) { recommendations.push(item.post); seenCreators.add(item.post.user_id); } });
         const recSet = new Set(recommendations.map(post => post.id));
-        const latest = posts.filter(post => !recSet.has(post.id));
+        const latest = uniqueVisiblePosts.filter(post => !recSet.has(post.id));
         orderedPosts = [];
         let ri = 0, li = 0;
         while (ri < recommendations.length || li < latest.length) {
@@ -1296,7 +1299,7 @@
 
   async function refreshHashtagSuggestions(){
     const box=document.getElementById('hashtagSuggestions');if(!box||!yunexSupabase)return;
-    try{const {data}=await yunexSupabase.from('abarox_posts').select('hashtags').order('created_at',{ascending:false}).limit(40);const counts=new Map();(data||[]).forEach(row=>(row.hashtags||[]).forEach(tag=>counts.set(tag,(counts.get(tag)||0)+1)));const tags=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);box.replaceChildren();if(!tags.length)return;const label=document.createElement('small');label.textContent='Suggested hashtags';box.append(label);tags.forEach(([tag])=>{const b=document.createElement('button');b.type='button';b.textContent='#'+tag;b.addEventListener('click',()=>{const input=document.getElementById('captionInput');if(!input)return;const start=input.selectionStart,end=input.selectionEnd;const before=input.value.slice(0,start),after=input.value.slice(end);input.value=before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' '+after;input.focus();input.selectionStart=input.selectionEnd=(before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' ').length;});box.append(b);});}catch(e){console.warn('Hashtag suggestions unavailable:',e.message);}
+    try{const {data}=await yunexSupabase.from('abarox_posts').select('hashtags,is_hidden').order('created_at',{ascending:false}).limit(40);const counts=new Map();(data||[]).filter(row=>row.is_hidden!==true).forEach(row=>(row.hashtags||[]).forEach(tag=>counts.set(tag,(counts.get(tag)||0)+1)));const tags=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);box.replaceChildren();if(!tags.length)return;const label=document.createElement('small');label.textContent='Suggested hashtags';box.append(label);tags.forEach(([tag])=>{const b=document.createElement('button');b.type='button';b.textContent='#'+tag;b.addEventListener('click',()=>{const input=document.getElementById('captionInput');if(!input)return;const start=input.selectionStart,end=input.selectionEnd;const before=input.value.slice(0,start),after=input.value.slice(end);input.value=before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' '+after;input.focus();input.selectionStart=input.selectionEnd=(before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' ').length;});box.append(b);});}catch(e){console.warn('Hashtag suggestions unavailable:',e.message);}
   }
   document.getElementById('captionInput')?.addEventListener('focus',refreshHashtagSuggestions);
   document.getElementById('hashtagExploreButton')?.addEventListener('click',()=>{const input=document.getElementById('hashtagExploreSearch');const tag=(input?.value||'').trim().replace(/^#/,'').toLowerCase();if(!tag)return alert('Hashtag type karein.');openHashtagExplore(tag);});
@@ -1310,7 +1313,7 @@
     const token = ++currentProfilePostsLoadToken;
     try {
       const { data: posts, error } = await yunexSupabase.from('abarox_posts')
-        .select('id,user_id,image_path,caption,hashtags,created_at')
+        .select('id,user_id,image_path,caption,hashtags,is_hidden,created_at')
         .eq('user_id', user.id).order('created_at', { ascending: false }).limit(100);
       if (error) throw error;
       // A post is identified by its database id; duplicate rows returned by a
@@ -1325,19 +1328,57 @@
         const tile = document.createElement('button'); tile.type='button'; tile.className='profile-post-tile';
         tile.dataset.postId=String(post.id); tile.setAttribute('aria-label', post.caption || 'Open photo post');
         const img=document.createElement('img'); img.src=url; img.alt=post.caption || 'My ABAROX post'; img.loading='lazy'; img.decoding='async';
-        tile.append(img); tile.addEventListener('click',()=>openProfilePost(post)); return tile;
+        tile.append(img); if (post.is_hidden) { const lock=document.createElement('span'); lock.className='hidden-post-mark'; lock.textContent='🔒 Hidden'; tile.append(lock); } let longPressTriggered=false;tile.addEventListener('click',()=>{if(longPressTriggered){longPressTriggered=false;return;}openProfilePost(post);}); tile.addEventListener('contextmenu',e=>{e.preventDefault();}); let holdTimer=null; tile.addEventListener('pointerdown',()=>{holdTimer=window.setTimeout(()=>{longPressTriggered=true;showProfilePostVisibilityAction(post,tile);},520);}); ['pointerup','pointerleave','pointercancel'].forEach(type=>tile.addEventListener(type,()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;})); return tile;
       });
       grid.replaceChildren(...nodes);
       if (empty) empty.hidden = nodes.length > 0;
       const stat = document.querySelector('#profile .founder-stats b'); if (stat) stat.textContent = String(uniquePosts.length);
     } catch (error) { console.warn('Could not load profile posts:', error.message); }
   }
-  function openProfilePost(post) {
-    if (!post?.id) return;
-    loadPhotoFeed().then(()=>{
-      const card=document.querySelector(`#realPostFeed [data-post-id="${CSS.escape(String(post.id))}"]`);
-      renderView('feed'); if(card)card.scrollIntoView({behavior:'smooth',block:'center'});
-    }).catch(e=>console.warn('Could not open profile post:',e.message));
+  let profilePostViewToken = 0;
+  async function openProfilePost(post) {
+    if (!post?.id || !yunexSupabase) return;
+    const token=++profilePostViewToken;
+    let overlay=document.getElementById('profilePostViewOverlay');
+    if(!overlay){
+      overlay=document.createElement('div');overlay.id='profilePostViewOverlay';overlay.className='profile-post-view-overlay';overlay.hidden=true;
+      const panel=document.createElement('section');panel.className='profile-post-view-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+      const header=document.createElement('header');header.className='profile-post-view-header';const heading=document.createElement('b');heading.textContent='Posts';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close posts');close.addEventListener('click',()=>{overlay.hidden=true;});header.append(heading,close);
+      const feed=document.createElement('div');feed.id='profilePostViewFeed';feed.className='profile-post-view-feed';panel.append(header,feed);overlay.append(panel);document.body.append(overlay);
+      overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.hidden=true;});
+    }
+    const feed=overlay.querySelector('#profilePostViewFeed');overlay.hidden=false;feed.innerHTML='<p class="notice">Posts load ho rahi hain…</p>';
+    try{
+      const {data:session}=await yunexSupabase.auth.getSession();const viewer=session?.session?.user;
+      const {data:rows,error}=await yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,is_hidden,created_at').eq('user_id',post.user_id).order('created_at',{ascending:false}).limit(100);
+      if(error)throw error;if(token!==profilePostViewToken)return;
+      const unique=[...new Map((rows||[]).filter(p=>p?.id&&p?.image_path).map(p=>[String(p.id),p])).values()];
+      const owner=!!viewer&&viewer.id===post.user_id;
+      const [profileResult,likesResult,myLikesResult,starsResult]=await Promise.all([
+        yunexSupabase.from('profiles').select('id,full_name,username,avatar_path,is_private,yunex_id').eq('id',post.user_id).maybeSingle(),
+        yunexSupabase.from('abarox_post_likes').select('post_id').in('post_id',unique.map(p=>p.id)),
+        viewer?yunexSupabase.from('abarox_post_likes').select('post_id').eq('user_id',viewer.id).in('post_id',unique.map(p=>p.id)):Promise.resolve({data:[]}),
+        viewer?yunexSupabase.from('abarox_starred_posts').select('post_id').eq('user_id',viewer.id).in('post_id',unique.map(p=>p.id)):Promise.resolve({data:[]})
+      ]);
+      if(token!==profilePostViewToken)return;
+      if(profileResult.error)throw profileResult.error;
+      const profile=profileResult.data||{full_name:'ABAROX User',username:'user'};const countMap=new Map();(likesResult.data||[]).forEach(x=>countMap.set(x.post_id,(countMap.get(x.post_id)||0)+1));
+      const likedSet=new Set((myLikesResult.data||[]).map(x=>x.post_id));const starSet=new Set((starsResult.data||[]).map(x=>x.post_id));
+      const cards=await Promise.all(unique.map(async p=>{try{const url=await getSignedPostPhoto(p.image_path);const music=p.music_path?await getSignedPostPhoto(p.music_path).catch(()=>null):null;return createPostCard(p,profile,url,likedSet.has(p.id),countMap.get(p.id)||0,music,starSet.has(p.id),owner);}catch(e){console.warn('Profile post media unavailable:',e.message);return null;}}));
+      if(token!==profilePostViewToken)return;const nodes=cards.filter(Boolean);feed.replaceChildren(...nodes);
+      const selected=feed.querySelector(`[data-post-id="${CSS.escape(String(post.id))}"]`);if(selected)requestAnimationFrame(()=>selected.scrollIntoView({block:'start',behavior:'instant'}));
+      if(!nodes.length)feed.innerHTML='<p class="notice">Is profile par abhi koi visible photo post nahi hai.</p>';
+    }catch(e){if(token===profilePostViewToken)feed.innerHTML='<p class="notice">Post view load nahi ho paaya: '+String(e.message||e)+'</p>';}
+  }
+
+  async function showProfilePostVisibilityAction(post,tile){
+    if(!post?.id||!yunexSupabase)return;const {data:session}=await yunexSupabase.auth.getSession();const user=session?.session?.user;
+    if(!user||user.id!==post.user_id)return;
+    const action=post.is_hidden?'Unhide Post':'Hide Post';if(!confirm(`${action}? ${post.is_hidden?'Post dobara normal visibility me aa jayegi.':'Post delete nahi hogi; sirf aapko dikhegi.'}`))return;
+    try{const {data,error}=await yunexSupabase.from('abarox_posts').update({is_hidden:!post.is_hidden}).eq('id',post.id).eq('user_id',user.id).select('id,is_hidden').maybeSingle();if(error)throw error;if(!data)throw new Error('Supabase update policy ne request allow nahi ki.');post.is_hidden=!!data.is_hidden;
+      if(tile){let mark=tile.querySelector('.hidden-post-mark');if(post.is_hidden){if(!mark){mark=document.createElement('span');mark.className='hidden-post-mark';tile.append(mark);}mark.textContent='🔒 Hidden';}else mark?.remove();}
+      await loadCurrentUserPhotoPosts(user);showPostMessage(post.is_hidden?'Post hide ho gayi.':'Post unhide ho gayi.');
+    }catch(e){alert('Post visibility update nahi hui: '+(e.message||e));}
   }
 
   function setAuthFeedback(element, message, isError = false) {
@@ -1922,7 +1963,7 @@
   async function loadSearchedProfilePosts(profile){
     const token=++searchedProfilePostsLoadToken;const grid=document.getElementById('demoPostGrid'),empty=document.getElementById('demoPostEmpty');if(!grid||!yunexSupabase)return;
     grid.replaceChildren();if(profile?.is_private&&!profile?.abarox_id){if(empty){empty.hidden=false;const text=document.getElementById('demoEmptyText');if(text)text.textContent='Private account. Accepted followers can view posts.';}const stat=document.querySelector('#demoProfile .demo-profile-stats b');if(stat)stat.textContent='—';return;}
-    try{const {data:posts,error}=await yunexSupabase.from('abarox_posts').select('id,image_path,caption,created_at').eq('user_id',profile.profile_id).order('created_at',{ascending:false}).limit(60);if(error)throw error;const rows=[...new Map((posts||[]).filter(p=>p?.id&&p?.image_path).map(p=>[String(p.id),p])).values()];const stat=document.querySelector('#demoProfile .demo-profile-stats b');if(stat)stat.textContent=String(rows.length);if(empty){empty.hidden=rows.length>0;const text=document.getElementById('demoEmptyText');if(text)text.textContent=rows.length?'':'No photo posts yet.';}if(!rows.length)return;
+    try{const {data:posts,error}=await yunexSupabase.from('abarox_posts').select('id,user_id,image_path,caption,is_hidden,created_at').eq('user_id',profile.profile_id).order('created_at',{ascending:false}).limit(60);if(error)throw error;const rows=[...new Map((posts||[]).filter(p=>p?.id&&p?.image_path).map(p=>[String(p.id),p])).values()];const stat=document.querySelector('#demoProfile .demo-profile-stats b');if(stat)stat.textContent=String(rows.length);if(empty){empty.hidden=rows.length>0;const text=document.getElementById('demoEmptyText');if(text)text.textContent=rows.length?'':'No photo posts yet.';}if(!rows.length)return;
       const tiles=await Promise.all(rows.map(async post=>{const url=await getSignedPostPhoto(post.image_path);const tile=document.createElement('button');tile.type='button';tile.className='profile-post-tile';tile.dataset.postId=String(post.id);const img=document.createElement('img');img.src=url;img.alt=post.caption||'ABAROX photo post';img.loading='lazy';tile.append(img);tile.addEventListener('click',()=>openProfilePost(post));return tile;}));if(token===searchedProfilePostsLoadToken)grid.replaceChildren(...tiles);
     }catch(error){console.warn('Searched profile posts unavailable:',error.message);if(empty){empty.hidden=false;const text=document.getElementById('demoEmptyText');if(text)text.textContent='Posts could not be loaded. Check account access and database update.';}}
   }
@@ -2521,7 +2562,7 @@
       const ids=[...new Set((links||[]).map(x=>x[key]).filter(Boolean))];if(!ids.length){list.textContent=kind==='followers'?'No followers yet.':'Not following anyone yet.';return;}
       const {data:profiles,error:profileErr}=await yunexSupabase.from('profiles').select('id,full_name,username,avatar_path,yunex_id,is_private').in('id',ids);if(profileErr)throw profileErr;
       const ordered=ids.map(id=>(profiles||[]).find(p=>p.id===id)).filter(Boolean);if(!ordered.length){list.textContent='Profiles available nahi hain.';return;}
-      const rows=await Promise.all(ordered.map(async p=>{const row=document.createElement('button');row.type='button';row.className='profile-follow-row';const avatar=document.createElement('span');avatar.className='profile-follow-avatar';avatar.textContent=(p.full_name||p.username||'A').slice(0,1).toUpperCase();if(p.avatar_path){try{const {data}=await yunexSupabase.storage.from('avatars').createSignedUrl(p.avatar_path,3600);if(data?.signedUrl){avatar.style.backgroundImage=`url("${data.signedUrl}")`;avatar.textContent='';}}catch(_){}}const copy=document.createElement('span');copy.className='profile-follow-copy';const name=document.createElement('b');name.textContent=p.full_name||p.username||'ABAROX User';const handle=document.createElement('small');handle.textContent='@'+(p.username||'user');copy.append(name,handle);row.append(avatar,copy);row.addEventListener('click',async()=>{overlay.hidden=true;const {data}=await yunexSupabase.rpc('search_abarox_profiles',{p_term:p.username||p.yunex_id||''});const found=(data||[]).find(x=>x.profile_id===p.id);if(found)openSearchedProfile(found);else alert('Is profile ko Explore se search karke kholen.');});return row;}));list.replaceChildren(...rows);
+      const rows=await Promise.all(ordered.map(async p=>{const row=document.createElement('button');row.type='button';row.className='profile-follow-row';const avatar=document.createElement('span');avatar.className='profile-follow-avatar';avatar.textContent=(p.full_name||p.username||'A').slice(0,1).toUpperCase();if(p.avatar_path){try{const {data}=await yunexSupabase.storage.from('avatars').createSignedUrl(p.avatar_path,3600);if(data?.signedUrl){avatar.style.backgroundImage=`url("${data.signedUrl}")`;avatar.textContent='';}}catch(_){}}const copy=document.createElement('span');copy.className='profile-follow-copy';const name=document.createElement('b');name.textContent=p.full_name||p.username||'ABAROX User';const handle=document.createElement('small');handle.textContent='@'+(p.username||'user');copy.append(name,handle);row.append(avatar,copy);row.addEventListener('click',()=>{overlay.hidden=true;openSearchedProfile({profile_id:p.id,full_name:p.full_name||'ABAROX User',username:p.username||'user',avatar_path:p.avatar_path||'',is_private:!!p.is_private,abarox_id:p.is_private?'':(p.yunex_id||'')});});return row;}));list.replaceChildren(...rows);
     }catch(e){list.textContent='List load nahi hui: '+e.message;}
   }
 
@@ -2628,7 +2669,7 @@
     const zone = getKissGifChatZone();
     if (!zone) return false;
     kissGifLastPlayed = now;
-    if (kissGifLayer) kissGifLayer.remove();
+    clearChatReactionLayers();
     const layer = document.createElement('div');
     layer.className = 'abx-kiss-gif-layer';
     layer.setAttribute('aria-hidden', 'true');
@@ -2645,9 +2686,7 @@
     layer.appendChild(img);
     document.body.appendChild(layer);
     kissGifLayer = layer;
-    // GIF has a finite playback; remove overlay after 3 seconds (slowed asset).
-    window.setTimeout(() => { layer.classList.add('is-fading'); }, 2600);
-    window.setTimeout(() => { layer.remove(); if (kissGifLayer === layer) kissGifLayer = null; }, 3100);
+    // GIF is encoded as a single play; leave the final frame visible until the next reaction replaces it.
     return true;
   }
   function isKissTrigger(text) {
@@ -2670,7 +2709,7 @@
     const zone = getKissGifChatZone();
     if (!zone) return false;
     loveGifLastPlayed = now;
-    if (loveGifLayer) loveGifLayer.remove();
+    clearChatReactionLayers();
     const layer = document.createElement('div');
     layer.className = 'abx-kiss-gif-layer';
     layer.setAttribute('aria-hidden', 'true');
@@ -2687,8 +2726,7 @@
     layer.appendChild(img);
     document.body.appendChild(layer);
     loveGifLayer = layer;
-    window.setTimeout(() => { layer.classList.add('is-fading'); }, 2600);
-    window.setTimeout(() => { layer.remove(); if (loveGifLayer === layer) loveGifLayer = null; }, 3100);
+    // GIF is encoded as a single play; leave the final frame visible until the next reaction replaces it.
     return true;
   }
   function isLoveTrigger(text) {
@@ -2708,32 +2746,49 @@
     const raw=String(text||'').trim();if(!raw)return null;
     const normalized=raw.toLowerCase().replace(/[’']/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
     const compact=raw.replace(/[\s\uFE0F\u200D]/g,'');
-    // Miss You: only affirmative longing; negation/cancellation wins.
-    if(['😞','😔'].includes(compact))return 'miss';
-    if(/\b(dont|do not|never|not|nahi|nahin|mat|no)\b.{0,35}\b(miss|yaad)\b/i.test(normalized)||/\b(miss|yaad)\b.{0,25}\b(not|never|dont|do not|nahi|nahin|mat|na)\b/i.test(normalized)){}
-    else if(/\b(miss you|i miss you|miss u|i miss u|mai tumhe bahut yad kar raha hu|mai tumhe bahut yad kar rahi hu|main tumhe bahut yaad kar raha hoon|main tumhe bahut yaad kar rahi hoon)\b/i.test(normalized)||/\b(miss you|i miss you)\b/i.test(normalized))return 'miss';
-    // Angry: distinguish a self-expression/threat from calming or asking someone.
-    if(['😠','😡'].includes(compact))return 'angry';
+    // Miss You: cancellation/negation always wins, including the requested Hindi forms.
+    const missNegative=/\b(i? ?dont|do not|never|not|no|nahi|nahin|mat)\b.{0,40}\b(miss|yaad)\b/i.test(normalized)
+      || /\b(miss|yaad)\b.{0,30}\b(not|never|dont|do not|nahi|nahin|mat|na)\b/i.test(normalized)
+      || /\bmai tumhe miss nahi kart[ai]\b|\bmain tumhe miss nahi kart[ai]\b/i.test(normalized)
+      || /\bmiss mat karo\b/i.test(normalized);
+    if(!missNegative){
+      if(/[😞😔]/u.test(raw))return 'miss';
+      if(/\b(miss you|i miss you|miss u|i miss u)\b/i.test(normalized)
+        || /\bmai tumhe bahut yad kar raha hu\b|\bmai tumhe bahut yad kar rahi hu\b|\bmain tumhe bahut yaad kar raha hoon\b|\bmain tumhe bahut yaad kar rahi hoon\b/i.test(normalized))return 'miss';
+    }
+    // Angry: only anger expressed by the sender, never calming or asking the other person.
     if(/\bmujhe gussa mat dilao\b/i.test(normalized))return 'angry';
-    if(/\b(gussa|gusse)\b.{0,30}\b(mat|nahi|nahin|kyu|kyon|kyo|kyun|ho|hai)\b/i.test(normalized)||/\b(dont|do not|never)\b.{0,20}\b(angry|anger)\b/i.test(normalized)){}
-    else if(/\b(mai|main|mujhe)\b.{0,28}\b(bahut|bohot)?\s*(gussa|gusse)\b/i.test(normalized)||/\bmai gusse me hu\b|\bmain gusse mein hoon\b/i.test(normalized)||/\b(gussa|gusse)\b.{0,18}\b(hu|hoon|hun)\b/i.test(normalized)||/\b(gussa|gusse)\b/i.test(normalized))return 'angry';
-    // Horror: only the exact requested words/emojis.
-    if(/[👻💀☠😈👿]/u.test(raw)||/\b(bhatakti aatma|bhootni|chudail|tonhi)\b/i.test(normalized))return 'horror';
-    // Birthday: greetings only, not ordinary discussion about a birthday.
-    if(/\b(happy birthday|happy birthday to you|happy birthday too you|janm din mubarak ho|janam din mubarak ho|janm din ki dher sari shubhkamnaye|janam din ki dher sari shubhkamnaye)\b/i.test(normalized))return 'birthday';
+    const angryNegative=/\b(tum|tu|aap)\b.{0,24}\b(gussa|gusse)\b.{0,24}\b(mat|nahi|nahin|kyu|kyon|kyo|kyun|ho|hai)\b/i.test(normalized)
+      || /\b(gusse? me ho abhi|gussa kyo ho|gussa kyu ho|gusse me ho|dont be angry|do not be angry|never be angry)\b/i.test(normalized)
+      || /\b(gussa|gusse)\b.{0,25}\b(mat|nahi|nahin|kyu|kyon|kyo|kyun)\b/i.test(normalized);
+    const explicitAngry=/\b(gussa|gusse)\b/i.test(normalized) && (/\b(mai|main|mujhe)\b/i.test(normalized)||/\b(hu|hoon|hun)\b/i.test(normalized)||/^gussa$/.test(normalized));
+    if(!angryNegative){if(/[😠😡]/u.test(raw)||explicitAngry)return 'angry';}
+    // Horror is intentionally narrow: only the requested words or emojis.
+    if(/[👻💀☠😈👿]/u.test(raw)||/\b(bhatakti aatma|bhutni|bhootni|chudail|tonhi)\b/i.test(normalized))return 'horror';
+    // Birthday wishes only; ordinary birthday discussion does not match these greetings.
+    if(/\b(happy birthday|happy birthday to you|janm din mubarak ho|janam din mubarak ho|janm din ki dher sari shubhkamnaye|janam din ki dher sari shubhkamnaye)\b/i.test(normalized))return 'birthday';
     if(isKissTrigger(raw))return 'kiss';if(isLoveTrigger(raw))return 'love';return null;
   }
   const wordGifFiles={miss:'miss-you.gif',angry:'angry.gif',horror:'horror.gif',birthday:'birthday.gif'};
   const wordGifDurations={miss:3780,angry:1760,horror:1760,birthday:1620};
   let wordReactionLayer=null,wordReactionTimer=null,lastWordReactionAt=0;
+  function clearChatReactionLayers(){
+    if(wordReactionTimer)clearTimeout(wordReactionTimer);wordReactionTimer=null;
+    [kissGifLayer,loveGifLayer,wordReactionLayer].forEach(layer=>layer?.remove());
+    kissGifLayer=null;loveGifLayer=null;wordReactionLayer=null;
+  }
+  // Keep the completed one-shot frame visible only while the user remains in Chat.
+  document.addEventListener('click',event=>{const nav=event.target.closest?.('[data-view]');if(nav&&nav.dataset.view!=='chat')clearChatReactionLayers();});
+  window.addEventListener('popstate',clearChatReactionLayers);
   function playWordTriggeredGif(kind){
     const file=wordGifFiles[kind];if(!file){if(kind==='kiss')return playKissGif();if(kind==='love')return playLoveGif();return false;}
     const now=Date.now();if(now-lastWordReactionAt<900)return false;lastWordReactionAt=now;
-    const zone=getKissGifChatZone();if(!zone)return false;if(wordReactionTimer)clearTimeout(wordReactionTimer);wordReactionLayer?.remove();
+    const zone=getKissGifChatZone();if(!zone)return false;clearChatReactionLayers();
     const layer=document.createElement('div');layer.className='abx-kiss-gif-layer';layer.setAttribute('aria-hidden','true');Object.assign(layer.style,{left:`${zone.left}px`,top:`${zone.top}px`,width:`${zone.width}px`,height:`${zone.height}px`});
     const img=document.createElement('img');img.className='abx-kiss-gif-image';img.alt='';img.draggable=false;img.src=new URL('./assets/reactions/'+file,document.baseURI).href;
     img.onerror=()=>{layer.remove();if(wordReactionLayer===layer)wordReactionLayer=null;console.error('ABAROX reaction GIF failed:',img.src);};img.onload=()=>layer.classList.add('is-visible');layer.appendChild(img);document.body.appendChild(layer);wordReactionLayer=layer;
-    wordReactionTimer=window.setTimeout(()=>{layer.classList.add('is-fading');window.setTimeout(()=>{layer.remove();if(wordReactionLayer===layer)wordReactionLayer=null;},350);},wordGifDurations[kind]||3500);return true;
+    wordReactionTimer=null; // Single-play GIF naturally holds its final frame; do not fade it away.
+    return true;
   }
 
   function repositionLoveGifLayer() {

@@ -1591,3 +1591,55 @@ body[data-theme="light"] #profile .founder-empty-state{color:#17253a!important;}
 body[data-theme="light"] #profile .founder-empty-state p{color:#64788f!important;}
 
 #profile .founder-stats>.profile-stat-button+ .profile-stat-button:before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:1px;background:var(--line);}
+
+
+/* ABAROX continuation update: theme-safe profile controls and direct profile post viewer. */
+#profile .founder-identity{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;width:100%!important;}
+#profile .founder-identity h2{min-width:0!important;}
+#profile .profile-more-button{justify-self:end!important;margin-left:0!important;}
+#profile .founder-stats>.profile-stat-button{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;}
+#profile .founder-stats>.profile-stat-button+ .profile-stat-button:before{display:none!important;}
+body[data-theme="light"] #profile .founder-content-tabs,
+body[data-theme="light"] #demoProfile .founder-content-tabs{background:#fff!important;color:#17253a!important;border-color:#d6e1ed!important;}
+body[data-theme="light"] #profile .founder-content-tabs button,
+body[data-theme="light"] #demoProfile .founder-content-tabs button{background:transparent!important;color:#52677f!important;}
+body[data-theme="light"] #profile .founder-content-tabs button.selected,
+body[data-theme="light"] #demoProfile .founder-content-tabs button.selected{color:#126fe5!important;border-bottom-color:#126fe5!important;}
+body[data-theme="light"] #profile .brand-collaboration-action,
+body[data-theme="light"] #demoProfile .brand-collaboration-action{background:linear-gradient(110deg,#edf6ff,#fff)!important;color:#17436d!important;border-color:#cbdff2!important;}
+.hidden-post-mark{position:absolute;left:7px;top:7px;z-index:2;padding:4px 7px;border-radius:8px;background:#111d2ddd;color:#fff;font-size:10px;font-weight:800;pointer-events:none;}
+.profile-post-tile{position:relative!important;}
+.post-hidden-indicator{display:inline-flex;align-items:center;margin-left:auto;padding:4px 8px;border-radius:8px;background:#182638;color:#fff;font-size:10px;font-weight:800;}
+.profile-post-view-overlay{position:fixed;inset:0;z-index:1800;background:var(--bg,#070b14);display:flex;justify-content:center;overflow:hidden;}
+.profile-post-view-overlay[hidden]{display:none!important;}
+.profile-post-view-panel{width:min(100%,760px);height:100%;display:flex;flex-direction:column;background:var(--bg,#070b14);color:var(--text,#fff);}
+.profile-post-view-header{height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid var(--line);background:var(--panel);}
+.profile-post-view-header button{width:38px;height:38px;border:0;background:transparent;color:inherit;font-size:30px;}
+.profile-post-view-feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 0 24px;}
+.profile-post-view-feed .real-post-card{height:auto!important;min-height:0!important;max-height:none!important;margin:0 0 14px!important;}
+.profile-post-view-feed .real-post-card .post-media-frame{height:auto!important;aspect-ratio:3/4!important;flex:0 0 auto!important;overflow:hidden!important;}
+.profile-post-view-feed .real-post-card .real-post-image{height:100%!important;max-height:none!important;min-height:0!important;object-fit:contain!important;}
+.profile-post-view-feed .real-post-card .post-caption-top{order:4!important;}
+.profile-post-view-feed .real-post-card .post-actions{order:3!important;}
+.profile-post-view-feed .real-post-card .post-comments{flex:0 0 auto!important;}
+.profile-post-view-feed .real-post-card .post-music-player{flex:0 0 auto!important;}
+.profile-post-view-feed .real-post-card .post-hidden-indicator{align-self:center;}
+@media(prefers-reduced-motion:no-preference){.post-media-frame .real-post-image{transition:transform .2s ease-out!important;}}
+
+/* ABAROX Admin Panel light-theme contrast coverage. */
+body[data-theme="light"] #adminPanel{color:#17253a!important;}
+body[data-theme="light"] #adminPanel .admin-page-header h1,
+body[data-theme="light"] #adminPanel .admin-notification-strip b,
+body[data-theme="light"] #adminPanel .admin-module-card b,
+body[data-theme="light"] #adminPanel .admin-workspace h2{color:#17253a!important;}
+body[data-theme="light"] #adminPanel .admin-subtitle,
+body[data-theme="light"] #adminPanel .admin-notification-strip small,
+body[data-theme="light"] #adminPanel .admin-module-card small,
+body[data-theme="light"] #adminPanel .admin-security-note,
+body[data-theme="light"] #adminPanel .admin-workspace p{color:#5b6f86!important;}
+body[data-theme="light"] #adminPanel .admin-notification-strip,
+body[data-theme="light"] #adminPanel .admin-module-card,
+body[data-theme="light"] #adminPanel .admin-workspace{background:#fff!important;color:#17253a!important;border-color:#d5e1ed!important;box-shadow:0 8px 24px #173b650b!important;}
+body[data-theme="light"] #adminPanel .admin-notification-strip button,
+body[data-theme="light"] #adminPanel .admin-module-card button{color:#17436d!important;}
+body[data-theme="light"] #adminPanel .admin-founder-mark{color:#a87918!important;background:#fff6df!important;border-color:#e4ca87!important;}
