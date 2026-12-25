@@ -204,7 +204,7 @@
     const meta=document.createElement('div');meta.className='message-meta'+(sent?' sent-meta':'');const time=document.createElement('time');time.textContent=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit'}).format(new Date(message.created_at));meta.appendChild(time);bubble.appendChild(meta);
     if(sent) updateMessageReceipt(bubble,message);
     box.appendChild(bubble);box.scrollTop=box.scrollHeight;
-    if(triggerAnimation&&!message.deleted_at){const bodyText=String(message.body||'');const reactionKind=getWordTriggeredReaction(bodyText);if(reactionKind)requestAnimationFrame(()=>playWordTriggeredGif(reactionKind));}
+    if(!message.deleted_at){const reactionKind=getWordTriggeredReaction(String(message.body||''));if(reactionKind && allowWordFx(reactionKind,message,!triggerAnimation))requestAnimationFrame(()=>playWordTriggeredGif(reactionKind));}
   }
   async function markChatMessagesDelivered(conversationId){
     if(!yunexSupabase||!conversationId)return;
@@ -718,8 +718,8 @@
     if(event.target.closest('#chatAttachButton')){document.getElementById('chatAttachOverlay').hidden=false;return;}
     if(event.target.closest('#closeChatAttach')){document.getElementById('chatAttachOverlay').hidden=true;return;}
     const attachChoice=event.target.closest('[data-attach]');if(attachChoice){document.getElementById('chatAttachOverlay').hidden=true;const mode=attachChoice.dataset.attach;if(mode==='gallery')document.getElementById('chatGalleryInput').click();if(mode==='camera')document.getElementById('chatCameraInput').click();if(mode==='music'){const input=document.createElement('input');input.type='file';input.accept='audio/*';input.onchange=()=>{const f=input.files[0];if(f){const bubble=document.createElement('div');bubble.className='chat-bubble sent attachment-bubble';const audio=document.createElement('audio');audio.controls=true;audio.src=URL.createObjectURL(f);bubble.appendChild(audio);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);}};input.click();}if(mode==='location'){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{const bubble=document.createElement('div');bubble.className='chat-bubble sent';bubble.textContent='📍 Location: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);},()=>alert('Location permission denied or unavailable.'));else alert('Location is not supported on this device.');}return;}
-    if (event.target.closest('#gamesButton')) { document.getElementById('gamesOverlay').hidden = false; return; }
-    if (event.target.closest('#closeGames')) { document.getElementById('gamesOverlay').hidden = true; return; }
+    if (event.target.closest('#gamesButton')) { const overlay=document.getElementById('gamesOverlay'); if(overlay.hidden){history.pushState({...history.state,abaroxGames:true},'',location.href);overlay.hidden=false;} return; }
+    if (event.target.closest('#closeGames')) { document.getElementById('gamesOverlay').hidden=true; if(history.state?.abaroxGames)history.back(); return; }
     const gameChoice = event.target.closest('.game-choice');
     if (gameChoice) { selectGame(gameChoice.dataset.game); return; }
     if (event.target.closest('#sendGameInvite')) { document.getElementById('gameStatus').textContent = 'Game invitation prepared for ' + activeDemoUser.name + ' · demo only; no notification is sent to another device.'; return; }
@@ -742,6 +742,8 @@
 
   // Android/browser Back: go to the previous YUNEX screen, not out of the site.
   window.addEventListener('popstate', event => {
+    const games=document.getElementById('gamesOverlay');
+    if(games && !games.hidden){games.hidden=true;return;}
     const studyOverlay=document.getElementById('studyHubOverlay');if(studyOverlay&&!studyOverlay.hidden){closeChatListOverlay();return;}
     if (currentView === 'chat' && chatKeyboardHistoryEntry) {
       chatKeyboardHistoryEntry = false;
@@ -2681,7 +2683,7 @@
     layer.appendChild(img);
     document.body.appendChild(layer);
     kissGifLayer = layer;
-    // GIF is encoded as a single play; leave the final frame visible until the next reaction replaces it.
+    finishReactionLayer(layer,3200);
     return true;
   }
   function isKissTrigger(text) {
@@ -2721,7 +2723,7 @@
     layer.appendChild(img);
     document.body.appendChild(layer);
     loveGifLayer = layer;
-    // GIF is encoded as a single play; leave the final frame visible until the next reaction replaces it.
+    finishReactionLayer(layer,3200);
     return true;
   }
   function isLoveTrigger(text) {
@@ -2767,6 +2769,17 @@
   const wordGifFiles={miss:'miss-you.gif',angry:'angry.gif',horror:'horror.gif',birthday:'birthday.gif'};
   const wordGifDurations={miss:3780,angry:1760,horror:1760,birthday:1620};
   let wordReactionLayer=null,wordReactionTimer=null,lastWordReactionAt=0;
+  const wordFxTimes=new Map();
+  function allowWordFx(kind, message, rememberOnly=false){
+    const key=String(message.conversation_id||activeChatConversationId||'')+':'+kind;
+    const at=Date.parse(message.created_at);if(!Number.isFinite(at))return false;
+    const last=wordFxTimes.get(key);
+    if(last!==undefined && at<last+60000)return false;
+    wordFxTimes.set(key,at);return !rememberOnly;
+  }
+  function finishReactionLayer(layer,ms){
+    setTimeout(()=>{if(!layer.isConnected)return;layer.classList.add('is-fading');setTimeout(()=>layer.remove(),400);},ms);
+  }
   function clearChatReactionLayers(){
     if(wordReactionTimer)clearTimeout(wordReactionTimer);wordReactionTimer=null;
     [kissGifLayer,loveGifLayer,wordReactionLayer].forEach(layer=>layer?.remove());
@@ -2782,7 +2795,7 @@
     const layer=document.createElement('div');layer.className='abx-kiss-gif-layer';layer.setAttribute('aria-hidden','true');Object.assign(layer.style,{left:`${zone.left}px`,top:`${zone.top}px`,width:`${zone.width}px`,height:`${zone.height}px`});
     const img=document.createElement('img');img.className='abx-kiss-gif-image';img.alt='';img.draggable=false;img.src=new URL('./assets/reactions/'+file,document.baseURI).href;
     img.onerror=()=>{layer.remove();if(wordReactionLayer===layer)wordReactionLayer=null;console.error('ABAROX reaction GIF failed:',img.src);};img.onload=()=>layer.classList.add('is-visible');layer.appendChild(img);document.body.appendChild(layer);wordReactionLayer=layer;
-    wordReactionTimer=null; // Single-play GIF naturally holds its final frame; do not fade it away.
+    finishReactionLayer(layer,wordGifDurations[kind]||3000);
     return true;
   }
 
@@ -2822,7 +2835,7 @@
     const img=document.createElement('img');img.className='abx-kiss-gif-image';img.alt='';img.draggable=false;
     img.onload=()=>layer.classList.add('is-visible');img.onerror=()=>{layer.remove();console.warn('Special GIF failed to load:',file);};
     img.src=new URL('./assets/reactions/'+file,document.baseURI).href;layer.appendChild(img);document.body.appendChild(layer);wordReactionLayer=layer;
-    wordReactionTimer=setTimeout(()=>{layer.classList.add('is-fading');setTimeout(()=>layer.remove(),400);},file==='valentine-day.gif'?3000:1800);
+    wordReactionTimer=setTimeout(()=>{layer.classList.add('is-fading');setTimeout(()=>layer.remove(),400);},file==='valentine-day.gif'?5500:3200);
   }
   async function sendSpecialFx(kind){
     if(!yunexSupabase||!activeChatConversationId||!currentProfileAuthUser?.id){alert('Pehle real ABAROX chat open karein.');return false;}
@@ -2851,7 +2864,6 @@
     }
     const sendButton=chatSendButton;if(sendButton)sendButton.disabled=true;
     try {
-      if(isValentineTrigger(value)){const sent=await sendSpecialFx('valentine');if(sent||chatInput.value.trim()===value)chatInput.value='';chatInput.focus({preventScroll:true});return;}
       const {data,error}=await yunexSupabase.from('chat_messages')
         .insert({conversation_id:activeChatConversationId,sender_id:currentProfileAuthUser.id,body:value})
         .select('id,sender_id,body,created_at,deleted_at,delivered_at,read_at').single();
@@ -2859,6 +2871,7 @@
       renderSupabaseMessage(data,currentProfileAuthUser.id,true);
       rememberMilestoneMessage(data);refreshChatMilestones();
       chatInput.value='';chatInput.focus({preventScroll:true});
+      if(isValentineTrigger(value)) await sendSpecialFx('valentine');
     } catch(error) {
       console.warn('Message send failed:',error.message);
       alert('Message send nahi hua: '+error.message);
