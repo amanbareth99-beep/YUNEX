@@ -102,7 +102,7 @@
     let profiles=[];
     if(ids.length){const result=await yunexSupabase.from('profiles').select('id,full_name,username,avatar_path').in('id',ids);if(result.error){console.warn('Could not load chat profiles:',result.error.message);}else profiles=result.data||[];}
     const conversationIds=(conversations||[]).map(c=>c.id);let latestByConversation=new Map();const unreadByConversation=new Map();
-    if(conversationIds.length){const [recent,unreadResult]=await Promise.all([yunexSupabase.from('chat_messages').select('conversation_id,body,created_at').in('conversation_id',conversationIds).order('created_at',{ascending:false}).limit(Math.min(600,conversationIds.length*20)),yunexSupabase.from('chat_messages').select('conversation_id').in('conversation_id',conversationIds).neq('sender_id',viewer.id).is('read_at',null)]);if(!recent.error)(recent.data||[]).forEach(m=>{if(!latestByConversation.has(m.conversation_id))latestByConversation.set(m.conversation_id,m);});if(!unreadResult.error)(unreadResult.data||[]).forEach(m=>unreadByConversation.set(m.conversation_id,(unreadByConversation.get(m.conversation_id)||0)+1));}
+    if(conversationIds.length){const [recent,unreadResult]=await Promise.all([yunexSupabase.from('chat_messages').select('conversation_id,body,created_at').in('conversation_id',conversationIds).not('body','like','ABAROXFX:%').order('created_at',{ascending:false}).limit(Math.min(600,conversationIds.length*20)),yunexSupabase.from('chat_messages').select('conversation_id').in('conversation_id',conversationIds).neq('sender_id',viewer.id).not('body','like','ABAROXFX:%').is('read_at',null)]);if(!recent.error)(recent.data||[]).forEach(m=>{if(!latestByConversation.has(m.conversation_id))latestByConversation.set(m.conversation_id,m);});if(!unreadResult.error)(unreadResult.data||[]).forEach(m=>unreadByConversation.set(m.conversation_id,(unreadByConversation.get(m.conversation_id)||0)+1));}
     const q=(query||'').trim().toLowerCase();const locks=readChatLocks();let count=0;let totalUnread=0;
     (conversations||[]).forEach(conversation=>{
       const otherId=conversation.user_one===viewer.id?conversation.user_two:conversation.user_one;
@@ -195,6 +195,7 @@
   }
   function renderSupabaseMessage(message,viewerId,triggerAnimation=false){
     const box=document.getElementById('chatMessages');if(!box||!message)return;
+    if(isSpecialFxBody(message.body)){if(triggerAnimation&&!message.deleted_at)showSpecialFx(message);return;}
     const existing=box.querySelector(`[data-message-id="${message.id}"]`);
     if(existing){updateMessageReceipt(existing,message);return;}
     const empty=box.querySelector('.chat-empty-state');if(empty)empty.remove();
@@ -683,18 +684,10 @@
     }
 
     if (event.target.closest('#hugButton')) {
-      const overlay = document.getElementById('hugOverlay');
-      document.getElementById('hugRequestText').textContent = `You sent a Hug request to ${activeDemoUser.name}. Accept it in this local preview to see the animation.`;
-      document.getElementById('hugPreview').textContent = '🤗';
-      overlay.hidden = false; overlay.dataset.direction = 'outgoing'; return;
+      event.preventDefault();sendSpecialFx('hug');return;
     }
-    if (event.target.closest('#declineHug')) { document.getElementById('hugOverlay').hidden = true; return; }
-    if (event.target.closest('#acceptHug')) {
-      const overlay = document.getElementById('hugOverlay'); overlay.hidden = true;
-      const gender = (() => { try { return JSON.parse(localStorage.getItem('yunexRegistrationPreview') || '{}').gender || 'female'; } catch (_) { return 'female'; } })();
-      const otherGender = 'female'; // Demo recipient profile has no verified private gender data.
-      const pair = gender === 'male' && otherGender === 'male' ? '👦🏻🤗👦🏽' : gender === 'female' && otherGender === 'female' ? '👧🏻🤗👧🏽' : '👦🏻🤗👧🏻';
-      appendAnimatedReaction('hug', 'Hug', pair); return;
+    if (event.target.closest('#declineHug') || event.target.closest('#acceptHug')) {
+      document.getElementById('hugOverlay').hidden=true;return;
     }
     const reactionButton = event.target.closest('[data-reaction]');
     if (reactionButton) { appendAnimatedReaction(reactionButton.dataset.reaction, reactionButton.innerText.trim(), reactionButton.querySelector('span')?.textContent || 'Reaction'); document.getElementById('reactionTray').hidden = true; return; }
@@ -1730,6 +1723,8 @@
       // The client deliberately does not insert profiles, roles, or Account IDs.
       if (data?.session?.user) {
         await syncAuthenticatedProfile(data.session.user);
+        const genderSave=await yunexSupabase.rpc('abarox_set_hug_gender',{p_gender:gender.value});
+        if(genderSave.error)console.warn('Private Hug preference not saved:',genderSave.error.message);
         renderAuthSession(data.session.user);
         enterHomeAfterAuth();
         setAuthFeedback(registrationFeedback, 'Account create ho gaya! Welcome to ABAROX.');
@@ -2812,6 +2807,40 @@
     window.visualViewport.addEventListener('scroll', repositionKissGifLayer, {passive:true});
   }
 
+  // Special reactions are server-authorized events, not visible chat bubbles.
+  const specialFxFiles={mm:'abarox-hug-male-male.gif',ff:'abarox-hug-female-female.gif',mf:'abarox-hug-male-female.gif',valentine:'valentine-day.gif'};
+  const seenSpecialFx=new Set();
+  function isSpecialFxBody(body){return /^ABAROXFX:(mm|ff|mf|valentine)$/.test(String(body||''));}
+  function isValentineTrigger(text){return /^happy\s+valentine(?:['’]s|s)?\s+day[!\s❤️]*$/i.test(String(text||'').trim());}
+  function showSpecialFx(message){
+    if(!message?.id||seenSpecialFx.has(message.id)||!isSpecialFxBody(message.body))return;
+    seenSpecialFx.add(message.id);if(seenSpecialFx.size>300)seenSpecialFx.delete(seenSpecialFx.values().next().value);
+    const file=specialFxFiles[message.body.split(':')[1]],zone=getKissGifChatZone();if(!file||!zone)return;
+    clearChatReactionLayers();
+    const layer=document.createElement('div');layer.className='abx-kiss-gif-layer';layer.setAttribute('aria-hidden','true');
+    Object.assign(layer.style,{left:`${zone.left}px`,top:`${zone.top}px`,width:`${zone.width}px`,height:`${zone.height}px`});
+    const img=document.createElement('img');img.className='abx-kiss-gif-image';img.alt='';img.draggable=false;
+    img.onload=()=>layer.classList.add('is-visible');img.onerror=()=>{layer.remove();console.warn('Special GIF failed to load:',file);};
+    img.src=new URL('./assets/reactions/'+file,document.baseURI).href;layer.appendChild(img);document.body.appendChild(layer);wordReactionLayer=layer;
+    wordReactionTimer=setTimeout(()=>{layer.classList.add('is-fading');setTimeout(()=>layer.remove(),400);},file==='valentine-day.gif'?3000:1800);
+  }
+  async function sendSpecialFx(kind){
+    if(!yunexSupabase||!activeChatConversationId||!currentProfileAuthUser?.id){alert('Pehle real ABAROX chat open karein.');return false;}
+    const conversation=activeChatConversationId,viewer=currentProfileAuthUser.id;
+    try{
+      let result=await yunexSupabase.rpc('abarox_send_chat_fx',{p_conversation:conversation,p_kind:kind});
+      if(result.error)throw result.error;
+      if(result.data?.status==='set_gender'){
+        const choice=prompt('Hug GIF ke liye apna private registration gender select karein: Male ya Female');
+        if(!choice)return false;const gender=choice.trim().toLowerCase();if(!['male','female'].includes(gender)){alert('Male ya Female likhein.');return false;}
+        const saved=await yunexSupabase.rpc('abarox_set_hug_gender',{p_gender:gender});if(saved.error)throw saved.error;
+        result=await yunexSupabase.rpc('abarox_send_chat_fx',{p_conversation:conversation,p_kind:kind});if(result.error)throw result.error;
+      }
+      if(result.data?.status==='other_unset'){alert('Hug GIF ke liye doosre user ki private preference abhi set nahi hai. Unhe apni chat mein Hug button tap karna hoga.');return false;}
+      if(result.data?.status==='ok'&&result.data.message&&activeChatConversationId===conversation)renderSupabaseMessage(result.data.message,viewer,true);
+      return result.data?.status==='ok'; // Cooldown: no bubble, no animation.
+    }catch(error){console.warn('Special reaction failed:',error);alert('Special GIF send nahi hui. Supabase setup check karein: '+(error.message||'Unknown error'));return false;}
+  }
   if (chatForm) chatForm.addEventListener('submit', async event => {
     event.preventDefault();
     const value = chatInput?.value.trim();
@@ -2822,6 +2851,7 @@
     }
     const sendButton=chatSendButton;if(sendButton)sendButton.disabled=true;
     try {
+      if(isValentineTrigger(value)){const sent=await sendSpecialFx('valentine');if(sent||chatInput.value.trim()===value)chatInput.value='';chatInput.focus({preventScroll:true});return;}
       const {data,error}=await yunexSupabase.from('chat_messages')
         .insert({conversation_id:activeChatConversationId,sender_id:currentProfileAuthUser.id,body:value})
         .select('id,sender_id,body,created_at,deleted_at,delivered_at,read_at').single();

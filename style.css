@@ -1643,3 +1643,11 @@ body[data-theme="light"] #adminPanel .admin-workspace{background:#fff!important;
 body[data-theme="light"] #adminPanel .admin-notification-strip button,
 body[data-theme="light"] #adminPanel .admin-module-card button{color:#17436d!important;}
 body[data-theme="light"] #adminPanel .admin-founder-mark{color:#a87918!important;background:#fff6df!important;border-color:#e4ca87!important;}
+
+/* Chat header: icon-only controls and softly squared profile photo. */
+#chat .chat-tools .chat-tool{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;min-width:40px!important;min-height:40px!important;padding:6px!important;color:var(--text,#edf7ff);}
+#chat .chat-tools .chat-tool:focus-visible{outline:2px solid #39baff;outline-offset:1px;}
+#chat .chat-heading .small-avatar,#chat #chatAvatar img{border-radius:10px!important;overflow:hidden;}
+#chat .chat-message-field .chat-send-arrow{width:38px!important;min-width:38px!important;flex:0 0 38px!important;height:38px!important;min-height:38px!important;border:1px solid #55c6ff!important;border-radius:50%!important;background:linear-gradient(145deg,#4edcff,#1472f4 65%,#1744ad)!important;box-shadow:0 2px 9px #168bff55!important;color:white!important;font-size:19px!important;}
+#chat .chat-message-field{gap:5px;}
+#chat .chat-message-field .chat-send-arrow:active{transform:scale(.94);}
