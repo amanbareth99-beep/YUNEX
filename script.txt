@@ -33,7 +33,9 @@
   function readChatClearMarkers(){try{return JSON.parse(localStorage.getItem(chatClearStorageKey)||'{}')}catch(_){return {}}}
   function chatClearMarkerKey(conversationId,viewerId){return conversationId&&viewerId?`${viewerId}:${conversationId}`:''}
   function getChatClearBefore(conversationId,viewerId){const key=chatClearMarkerKey(conversationId,viewerId);if(!key)return 0;const value=Number(readChatClearMarkers()[key]||0);return Number.isFinite(value)?value:0}
-  function isMessageAfterChatClear(message,conversationId,viewerId){const cutoff=getChatClearBefore(conversationId,viewerId);return !cutoff||new Date(message?.created_at||0).getTime()>cutoff}
+  function hiddenMessageKey(viewerId){return 'abarox:hidden-messages:'+viewerId;}
+  function hiddenMessageIds(viewerId){try{return JSON.parse(localStorage.getItem(hiddenMessageKey(viewerId))||'[]')}catch(_){return []}}
+  function isMessageAfterChatClear(message,conversationId,viewerId){const cutoff=getChatClearBefore(conversationId,viewerId);return !hiddenMessageIds(viewerId).includes(message?.id)&&(!cutoff||new Date(message?.created_at||0).getTime()>cutoff)}
   function saveChatClearMarker(conversationId,viewerId){const key=chatClearMarkerKey(conversationId,viewerId);if(!key)return false;const markers=readChatClearMarkers();markers[key]=Date.now();try{localStorage.setItem(chatClearStorageKey,JSON.stringify(markers));return true}catch(_){return false}}
   const sampleChatUsers=[{name:'Riya Creates',handle:'@riya_demo',avatar:'RC',last:'Welcome to ABAROX 👋'},{name:'Arjun Singh',handle:'@arjun_demo',avatar:'AS',last:'Keep creating. 🚀'}];
   function readChatLocks(){try{return JSON.parse(localStorage.getItem(chatLockStorageKey)||'{}')}catch(_){return {}}}
@@ -106,7 +108,7 @@
     let profiles=[];
     if(ids.length){const result=await yunexSupabase.from('profiles').select('id,full_name,username,avatar_path').in('id',ids);if(result.error){console.warn('Could not load chat profiles:',result.error.message);}else profiles=result.data||[];}
     const conversationIds=(conversations||[]).map(c=>c.id);let latestByConversation=new Map();const unreadByConversation=new Map();
-    if(conversationIds.length){const [recent,unreadResult]=await Promise.all([yunexSupabase.from('chat_messages').select('conversation_id,body,created_at').in('conversation_id',conversationIds).not('body','like','ABAROXFX:%').order('created_at',{ascending:false}).limit(Math.min(600,conversationIds.length*20)),yunexSupabase.from('chat_messages').select('conversation_id').in('conversation_id',conversationIds).neq('sender_id',viewer.id).not('body','like','ABAROXFX:%').is('read_at',null)]);if(!recent.error)(recent.data||[]).forEach(m=>{if(!latestByConversation.has(m.conversation_id))latestByConversation.set(m.conversation_id,m);});if(!unreadResult.error)(unreadResult.data||[]).forEach(m=>unreadByConversation.set(m.conversation_id,(unreadByConversation.get(m.conversation_id)||0)+1));}
+    if(conversationIds.length){const [recent,unreadResult]=await Promise.all([yunexSupabase.from('chat_messages').select('id,conversation_id,body,created_at,deleted_at').in('conversation_id',conversationIds).not('body','like','ABAROXFX:%').order('created_at',{ascending:false}).limit(Math.min(600,conversationIds.length*20)),yunexSupabase.from('chat_messages').select('conversation_id').in('conversation_id',conversationIds).neq('sender_id',viewer.id).not('body','like','ABAROXFX:%').is('read_at',null)]);if(!recent.error)(recent.data||[]).forEach(m=>{if(!isMessageAfterChatClear(m,m.conversation_id,viewer))return;if(!latestByConversation.has(m.conversation_id))latestByConversation.set(m.conversation_id,m);});if(!unreadResult.error)(unreadResult.data||[]).forEach(m=>unreadByConversation.set(m.conversation_id,(unreadByConversation.get(m.conversation_id)||0)+1));}
     if(version!==listRenderVersion)return;
     box.replaceChildren();
     const q=(query||'').trim().toLowerCase();const locks=readChatLocks();let count=0;let totalUnread=0;
@@ -120,7 +122,7 @@
       const unread=unreadByConversation.get(conversation.id)||0;totalUnread+=unread;
       if(q&&!isLocked&&!name.toLowerCase().includes(q)&&!handle.toLowerCase().includes(q))return;
       if(isLocked&&unlockedKey!==lockKey)return;
-      const latest=latestByConversation.get(conversation.id);const preview=latest?(latest.body==='ABAROXHUG:request'?'🤗 Hug request':(latest.body||'Message').slice(0,54)):'No messages yet';
+      const latest=latestByConversation.get(conversation.id);const preview=latest?(latest.body==='ABAROXHUG:request'?'🤗 Hug request':(latest.deleted_at?'This message was deleted':(latest.body||'Message')).slice(0,54)):'No messages yet';
       const row=makeChatListRow({name,handle,profileId:otherId,last:preview,avatarPath:profile.avatar_path,time:latest?.created_at,unread},!!isLocked);row.dataset.conversationId=conversation.id;if(pins.includes(conversation.id)){row.classList.add('is-pinned');row.querySelector('.chat-list-row-meta').append(Object.assign(document.createElement('span'),{className:'pin-label',textContent:'📌'}));}box.appendChild(row);count++;
     });
     const navBadge=document.getElementById('chatNavUnread');if(navBadge){navBadge.hidden=!totalUnread;navBadge.textContent=totalUnread>99?'99+':String(totalUnread);}
@@ -203,6 +205,23 @@
     status.setAttribute('aria-label', message.read_at ? 'Seen' : (message.delivered_at ? 'Delivered' : 'Sent'));
     status.title = message.read_at ? 'Seen' : (message.delivered_at ? 'Delivered' : 'Sent');
   }
+  // Render deletion state from the server timestamp; undo is available only to the sender.
+  function paintChatMessageBody(bubble,message,viewerId){
+    const body=bubble.firstElementChild;if(!body)return;
+    if(bubble._undoTimer){clearTimeout(bubble._undoTimer);bubble._undoTimer=null;}
+    body.replaceChildren();
+    if(!message.deleted_at){body.textContent=message.body||'';return;}
+    body.textContent='This message was deleted';
+    const deadline=Date.parse(message.deleted_at)+30000;
+    if(message.sender_id!==viewerId||!Number.isFinite(deadline)||Date.now()>=deadline)return;
+    const undo=document.createElement('button');undo.type='button';undo.className='chat-undo-delete';body.append(' ',undo);
+    const tick=()=>{const seconds=Math.ceil((deadline-Date.now())/1000);if(seconds<=0){undo.remove();return;}undo.textContent='Undo ('+seconds+'s)';bubble._undoTimer=setTimeout(tick,250);};tick();
+    undo.onclick=async e=>{e.stopPropagation();undo.disabled=true;try{
+      const {data,error}=await yunexSupabase.rpc('abarox_undo_own_chat_message',{p_message:message.id});
+      if(error)throw error;if(!data)throw new Error('Undo time expired');
+      paintChatMessageBody(bubble,{...message,deleted_at:null},viewerId);chatListCache.delete(viewerId);
+    }catch(err){undo.disabled=false;if(Date.now()>=deadline)undo.remove();else alert('Undo nahi hua: '+(err.message||err));}};
+  }
   function renderSupabaseMessage(message,viewerId,triggerAnimation=false){
     const box=document.getElementById('chatMessages');if(!box||!message)return;
     if(handleHugMessage(message,viewerId,triggerAnimation))return;
@@ -211,7 +230,7 @@
     if(existing){updateMessageReceipt(existing,message);return;}
     const empty=box.querySelector('.chat-empty-state');if(empty)empty.remove();
     const bubble=document.createElement('div');const sent=message.sender_id===viewerId;bubble.className='chat-bubble '+(sent?'sent':'received');bubble.dataset.messageId=message.id;
-    const body=document.createElement('div');body.textContent=message.deleted_at?'This message was deleted':message.body||'';bubble.appendChild(body);
+    const body=document.createElement('div');bubble.appendChild(body);paintChatMessageBody(bubble,message,viewerId);
     const meta=document.createElement('div');meta.className='message-meta'+(sent?' sent-meta':'');const time=document.createElement('time');time.textContent=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit'}).format(new Date(message.created_at));meta.appendChild(time);bubble.appendChild(meta);
     if(sent) updateMessageReceipt(bubble,message);
     box.appendChild(bubble);box.scrollTop=box.scrollHeight;
@@ -261,7 +280,7 @@
         })
         .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversationId},payload=>{
           const bubble=document.querySelector('#chatMessages [data-message-id="'+payload.new.id+'"]');
-          if(bubble&&payload.new.deleted_at){const body=bubble.firstElementChild;if(body)body.textContent='This message was deleted';}
+          if(bubble){paintChatMessageBody(bubble,payload.new,viewerId);chatListCache.delete(viewerId);}
           if(bubble)updateMessageReceipt(bubble,payload.new);
         })
         .subscribe(status=>{
@@ -417,7 +436,8 @@
   window.addEventListener('resize', syncVisibleViewport, { passive: true });
   window.addEventListener('orientationchange', () => window.setTimeout(syncVisibleViewport, 80), { passive: true });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', syncVisibleViewport, { passive: true });
+    let previousViewportHeight=window.visualViewport.height;
+    window.visualViewport.addEventListener('resize',()=>{const height=window.visualViewport.height;const grew=height>previousViewportHeight+30;previousViewportHeight=height;syncVisibleViewport();if(grew&&currentView==='chat')requestAnimationFrame(()=>{const box=document.getElementById('chatMessages');if(box)box.scrollTop=box.scrollHeight;});}, { passive: true });
     window.visualViewport.addEventListener('scroll', syncVisibleViewport, { passive: true });
   }
   const chatInputForViewport = document.getElementById('chatInput');
@@ -720,7 +740,7 @@
     const studyMenuItem=event.target.closest('[data-study-menu]');if(studyMenuItem){const item=studyMenuItem.dataset.studyMenu;document.getElementById('studyMenuPanel').hidden=true;alert(studyMenuMessages[item]||'This Study Hub option will be enabled with the secure Study Hub database update.');return;}
     if(event.target.closest('#studyPrimaryAction')){const role=readStudyRole();if(role==='teacher'){const profile=readStudyProfile();if(profile){const title=document.getElementById('studySetupTitle');if(title)title.textContent='Create Another Class';showStudyRoleSetup('teacher');document.getElementById('studyUserName').value=profile.name||'';document.getElementById('studySchoolName').value=profile.school||'';document.getElementById('studyClassName').value='';}}else{alert('Class joining will use a secure teacher-generated class link after backend setup.');}return;}
     if(event.target.closest('#closeChatList')||event.target.id==='chatListOverlay'){event.preventDefault();event.stopPropagation();closeChatListOverlay();return;}
-    const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};closeChatListOverlay();openSupabaseChat(user).then(opened=>{if(opened)navigate('chat');});return;}
+    const listRow=event.target.closest('.chat-list-row');if(listRow){const user={name:listRow.dataset.chatName,handle:listRow.dataset.chatHandle,profileId:listRow.dataset.profileId};closeChatListOverlay();const box=document.getElementById('chatMessages');if(box){box.replaceChildren();const loading=document.createElement('div');loading.className='chat-empty-state';loading.textContent='Opening chat…';box.appendChild(loading);}navigate('chat');openSupabaseChat(user).then(opened=>{if(!opened&&currentView==='chat')navigate('feed');}).catch(err=>{console.warn(err);if(currentView==='chat')navigate('feed');});return;}
     if(event.target.closest('#chatProfileButton')){openChatNicknameEditor();return;}
     if(event.target.closest('#closeChatNickname')){document.getElementById('chatNicknameOverlay').hidden=true;return;}
     if(event.target.closest('#saveChatNickname')){
@@ -732,7 +752,7 @@
     if(event.target.closest('#removeChatNickname')){saveLocalChatNickname('');updateChatHeaderIdentity();document.getElementById('chatNicknameOverlay').hidden=true;return;}
     if(event.target.closest('#chatMenuButton')){updateChatLockMenu();document.getElementById('chatOptionsOverlay').hidden=false;return;}
     if(event.target.closest('#closeChatOptions')){document.getElementById('chatOptionsOverlay').hidden=true;return;}
-    const chatOption=event.target.closest('[data-chat-option]');if(chatOption){document.getElementById('chatOptionsOverlay').hidden=true;const opt=chatOption.dataset.chatOption;if(opt==='lock'){const locks=readChatLocks(),key=chatUserKey(activeDemoUser);if(locks[key]){if(confirm('Remove Chat Lock for '+activeDemoUser.name+'?')){delete locks[key];localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat lock removed in this local preview.');}}else{const code=prompt('Set a secret code for this chat (at least 4 characters):');if(code&&code.trim().length>=4){hashChatCode(code.trim()).then(hash=>{locks[key]={codeHash:hash,name:activeDemoUser.name,handle:activeDemoUser.handle};localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat locked and hidden from Chat List. Search with the secret code to open it.');});}else if(code!==null)alert('Code must be at least 4 characters.');}}if(opt==='theme'){const current=document.body.dataset.theme||'dark';saveThemeChoice(current==='light'?'dark':'light');}if(opt==='clear'){if(confirm('Clear this chat from this device? New messages will still appear.')){const viewerId=currentProfileAuthUser?.id;if(!activeChatConversationId||!viewerId){alert('Chat clear nahi ho saki. Pehle apne account se chat kholein.');return;}if(!saveChatClearMarker(activeChatConversationId,viewerId)){alert('Is device par chat clear setting save nahi ho saki. Browser storage check karein.');return;}activeChatMessagesForMilestones=[];const box=document.getElementById('chatMessages');if(box){box.replaceChildren();const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty.';box.appendChild(empty);}refreshChatMilestones();}}if(opt==='block'&&confirm('Block this person?'))alert('Block option selected. Backend blocking is not connected yet.');return;}
+    const chatOption=event.target.closest('[data-chat-option]');if(chatOption){document.getElementById('chatOptionsOverlay').hidden=true;const opt=chatOption.dataset.chatOption;if(opt==='lock'){const locks=readChatLocks(),key=chatUserKey(activeDemoUser);if(locks[key]){if(confirm('Remove Chat Lock for '+activeDemoUser.name+'?')){delete locks[key];localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat lock removed in this local preview.');}}else{const code=prompt('Set a secret code for this chat (at least 4 characters):');if(code&&code.trim().length>=4){hashChatCode(code.trim()).then(hash=>{locks[key]={codeHash:hash,name:activeDemoUser.name,handle:activeDemoUser.handle};localStorage.setItem(chatLockStorageKey,JSON.stringify(locks));updateChatLockMenu();alert('Chat locked and hidden from Chat List. Search with the secret code to open it.');});}else if(code!==null)alert('Code must be at least 4 characters.');}}if(opt==='theme'){const current=document.body.dataset.theme||'dark';saveThemeChoice(current==='light'?'dark':'light');}if(opt==='clear'){if(confirm('Clear this chat from this device? New messages will still appear.')){const viewerId=currentProfileAuthUser?.id;if(!activeChatConversationId||!viewerId){alert('Chat clear nahi ho saki. Pehle apne account se chat kholein.');return;}if(!saveChatClearMarker(activeChatConversationId,viewerId)){alert('Is device par chat clear setting save nahi ho saki. Browser storage check karein.');return;}chatListCache.delete(viewerId);++listRenderVersion;activeChatMessagesForMilestones=[];const box=document.getElementById('chatMessages');if(box){box.replaceChildren();const empty=document.createElement('div');empty.className='chat-empty-state';empty.textContent='This chat is empty.';box.appendChild(empty);}refreshChatMilestones();}}if(opt==='block'&&confirm('Block this person?'))alert('Block option selected. Backend blocking is not connected yet.');return;}
     if(event.target.closest('#chatAttachButton')){document.getElementById('chatAttachOverlay').hidden=false;return;}
     if(event.target.closest('#closeChatAttach')){document.getElementById('chatAttachOverlay').hidden=true;return;}
     const attachChoice=event.target.closest('[data-attach]');if(attachChoice){document.getElementById('chatAttachOverlay').hidden=true;const mode=attachChoice.dataset.attach;if(mode==='gallery')document.getElementById('chatGalleryInput').click();if(mode==='camera')document.getElementById('chatCameraInput').click();if(mode==='music'){const input=document.createElement('input');input.type='file';input.accept='audio/*';input.onchange=()=>{const f=input.files[0];if(f){const bubble=document.createElement('div');bubble.className='chat-bubble sent attachment-bubble';const audio=document.createElement('audio');audio.controls=true;audio.src=URL.createObjectURL(f);bubble.appendChild(audio);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);}};input.click();}if(mode==='location'){if(navigator.geolocation)navigator.geolocation.getCurrentPosition(pos=>{const bubble=document.createElement('div');bubble.className='chat-bubble sent';bubble.textContent='📍 Location: '+pos.coords.latitude.toFixed(5)+', '+pos.coords.longitude.toFixed(5);addMessageMetaSafe(bubble);document.getElementById('chatMessages').appendChild(bubble);},()=>alert('Location permission denied or unavailable.'));else alert('Location is not supported on this device.');}return;}
@@ -2873,7 +2893,7 @@
     if(hugStates.has(message.id))updateHugCard(card,hugStates.get(message.id));
     box.appendChild(card);box.scrollTop=box.scrollHeight;return true;
   }
-  function updateHugCard(card,action){card.querySelector('.hug-request-actions').textContent=action==='accept'?'Hug accepted':'Hug declined';}
+  function updateHugCard(card,action){card.querySelector('.hug-request-actions').textContent=action==='accept'?'Hug accepted':'Hug request declined';}
   async function sendHugAction(action,requestId=null){
     const conversation=activeChatConversationId,viewer=currentProfileAuthUser?.id;if(!yunexSupabase||!conversation||!viewer)return;
     try{
@@ -2992,4 +3012,22 @@
   });
   selectGame('ttt');
 
+  // Message actions: local delete for me, or delete for everyone on own messages.
+  let msgPressTimer=null,msgPressStart=null,msgPressSuppress=0;
+  function cancelMsgPress(){clearTimeout(msgPressTimer);msgPressTimer=null;msgPressStart=null;}
+  function openMessageActions(bubble){
+    const id=bubble.dataset.messageId,viewer=currentProfileAuthUser?.id;
+    if(!id||!viewer||!bubble.isConnected)return;
+    const dialog=document.createElement('dialog');dialog.className='abarox-message-actions';
+    const title=document.createElement('strong');title.textContent='Message options';dialog.appendChild(title);
+    const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;dialog.appendChild(b);};
+    const close=()=>{dialog.close();dialog.remove();};
+    add('Delete for me',()=>{try{const ids=hiddenMessageIds(viewer);localStorage.setItem(hiddenMessageKey(viewer),JSON.stringify([...new Set([...ids,id])]));bubble.remove();chatListCache.delete(viewer);close();}catch(e){alert('Message delete nahi hua.');}});
+    if(bubble.classList.contains('sent')&&!bubble.firstElementChild?.querySelector('.chat-undo-delete')&&bubble.firstElementChild?.textContent!=='This message was deleted')add('Delete for everyone',async()=>{if(!confirm('Delete this message for everyone?'))return;try{const {data,error}=await yunexSupabase.rpc('abarox_delete_own_chat_message_undoable',{p_message:id});if(error)throw error;if(!data)throw new Error('Message unavailable');paintChatMessageBody(bubble,data,viewer);chatListCache.delete(viewer);close();}catch(e){alert('Delete nahi hua: '+(e.message||e));}});
+    add('Cancel',close);dialog.addEventListener('close',()=>dialog.remove());document.body.appendChild(dialog);dialog.showModal();
+  }
+  document.addEventListener('pointerdown',e=>{const bubble=e.target.closest('#chatMessages .chat-bubble[data-message-id]:not(.hug-request-card)');if(!bubble||e.target.closest('.chat-undo-delete')||e.button!==0)return;cancelMsgPress();msgPressStart={x:e.clientX,y:e.clientY};msgPressTimer=setTimeout(()=>{msgPressSuppress=Date.now()+1200;cancelMsgPress();openMessageActions(bubble);},2000);});
+  document.addEventListener('pointermove',e=>{if(msgPressStart&&Math.hypot(e.clientX-msgPressStart.x,e.clientY-msgPressStart.y)>12)cancelMsgPress();});
+  document.addEventListener('pointerup',cancelMsgPress);document.addEventListener('pointercancel',cancelMsgPress);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest('#chatMessages .chat-bubble[data-message-id]'))e.preventDefault();});
 })();

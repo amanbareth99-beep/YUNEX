@@ -1669,3 +1669,12 @@ body[data-theme="light"] #chat .chat-message-field{background:#fff!important;bor
 .hug-request-actions{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:12px}
 .hug-request-actions button{border:0;border-radius:9px;padding:7px 12px;background:#168bff;color:white;font-weight:700}
 .hug-request-actions button+button{background:#64748b}
+
+.abarox-message-actions { border: 1px solid #8296aa; border-radius: 16px; padding: 16px; width: min(280px, 85vw); background: #172536; color: #fff; }
+.abarox-message-actions::backdrop { background: rgba(0,0,0,.35); }
+.abarox-message-actions strong { display: block; margin-bottom: 8px; }
+.abarox-message-actions button { display: block; width: 100%; padding: 12px; text-align: left; background: transparent; color: inherit; border: 0; border-top: 1px solid #8296aa55; font: inherit; }
+body[data-theme="light"] .abarox-message-actions { background: #f7fafc; color: #172536; }
+#chatMessages .chat-bubble[data-message-id] { -webkit-touch-callout: none; }
+
+.chat-undo-delete { display:inline-block; padding:2px 6px; border:0; background:transparent; color:inherit; font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; }
