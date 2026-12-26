@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20261214-home-feed-polish">
+  <link rel="stylesheet" href="style.css?v=20261226-studio48">
 </head>
 <body>
   <header class="topbar">
@@ -66,18 +66,18 @@
       <p class="eyebrow">SHARE YOUR TALENT</p><h2>Create a post</h2>
       <div class="panel form-panel abarox-create-flow">
         <div class="create-step create-step-photo" id="photoCreateStep">
-          <label class="upload-box" id="photoSelectBox" for="mediaFile"><span class="upload-icon">＋</span><b>Select a photo</b><small>Photo posts only · Original image is preserved</small></label>
+          <div id="photoSelectBox" class="ab-gallery"><header><button type="button" id="abGalleryClose" aria-label="Close">×</button><b>New post</b><button type="button" id="abGalleryNext">Next</button></header><div id="abGalleryEmpty"><label for="abGalleryFiles">Choose photos from device</label></div><div class="ab-gallery-bar"><label for="abGalleryFiles">Recents ▾</label><label for="abGalleryFiles">Select photos</label></div><div id="abGalleryGrid"></div><input id="abGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><footer>POST</footer></div>
           <input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
           <section id="photoEditor" class="photo-editor photo-studio" hidden aria-label="ABAROX Photo Studio">
-            <div class="photo-studio-top"><b>Photo Studio</b><div><button type="button" class="editor-reset" id="resetPhotoEditor">Reset</button><button type="button" class="editor-next" id="photoDetailsNext">Next <span>→</span></button></div></div>
+            <div class="photo-studio-top"><button type="button" id="abStudioBack" aria-label="Back">‹</button><button type="button" id="abAudio">♫ Add music</button><button type="button" class="editor-next" id="photoDetailsNext">Next</button></div>
             <div class="photo-stage" id="photoStage" aria-label="Photo preview. Drag to position and pinch to zoom.">
-              <div id="preview" class="preview photo-preview"></div>
+              <div id="preview" class="preview photo-preview"></div><div id="abTextLayer" hidden></div><div id="abStickerLayer" hidden></div>
               <div class="photo-adjust-overlay" id="photoGestureAdjustOverlay" hidden><span id="photoAdjustName">COLOR</span><input id="gestureAdjustment" type="range" min="0" max="100" value="50" aria-label="Adjust selected photo setting"><output id="gestureAdjustmentValue">0</output></div>
               <div class="photo-compare-hint" id="photoCompareHint" hidden>Original photo</div>
               <button type="button" class="photo-tools-toggle" id="photoToolsToggle" aria-label="Show editing tools" hidden>＋</button>
             </div>
             <div class="photo-ratio-picker" id="photoRatioPicker" role="group" aria-label="Photo frame ratio"><span>Frame</span><button type="button" data-photo-ratio="portrait" class="selected">Portrait</button><button type="button" data-photo-ratio="square">Square</button><button type="button" data-photo-ratio="landscape">Landscape</button></div>
-            <div class="photo-studio-tools" id="photoStudioTools">
+            <div class="photo-studio-tools" id="photoStudioTools"><div id="abMainTools"><button type="button" id="abText">Aa<small>Text</small></button><button type="button" id="abSticker">▣<small>Overlay</small></button><button type="button" id="abFilters">◐<small>Filter</small></button><button type="button" id="abEdit">☷<small>Edit</small></button><button type="button" id="abRatio">▧<small>Ratio</small></button></div><div id="abTextPanel" hidden><div class="ab-text-top"><button type="button" id="abTextCancel">×</button><button type="button" id="abTextDone">Done</button></div><textarea id="abTextInput" placeholder="Add text…" maxlength="160"></textarea><div class="ab-text-options"><button type="button" id="abFont">Aa</button><input type="color" id="abColor" value="#ffffff" aria-label="Text color"><button type="button" id="abTextBg">▣</button><button type="button" id="abAlign">≡</button></div></div><div id="abStickerPanel" hidden><input id="abEmoji" placeholder="Enter emoji or short sticker" maxlength="16"><button type="button" id="abStickerDone">Done</button><button type="button" id="abStickerRemove">Remove</button></div><button type="button" id="abToolsBack" hidden>‹ Back to tools</button>
               <div class="photo-tool-tabs" id="photoToolTabs" role="toolbar" aria-label="Photo editing tools">
                 <button type="button" data-photo-tool="crop">⌗<small>Crop</small></button><button type="button" data-photo-tool="rotate">↻<small>Rotate</small></button><button type="button" data-photo-tool="adjust" class="active">☷<small>Adjust</small></button><button type="button" data-photo-tool="filters">◐<small>Filters</small></button><button type="button" data-photo-tool="natural">✧<small>Natural</small></button><button type="button" data-photo-tool="beauty">✦<small>Beauty</small></button><button type="button" data-photo-tool="more">•••<small>More</small></button>
               </div>
@@ -97,7 +97,7 @@
           </section>
         </div>
         <div class="create-step create-step-details" id="postDetailsStep" hidden>
-          <div class="post-details-top"><button type="button" class="editor-back" id="postDetailsBack">← Back</button><b>Post Details</b><span>2 of 2</span></div>
+          <div class="post-details-top"><button type="button" class="editor-back" id="postDetailsBack">‹</button><b>New post</b><span></span></div><img id="abDetailsPreview" alt="Post preview" hidden>
           <label>Caption<textarea id="captionInput" rows="4" placeholder="Write something about your photo… #ABAROX"></textarea></label>
           <div id="hashtagSuggestions" class="hashtag-suggestions" aria-label="Hashtag suggestions"></div>
           <div class="post-setting-row"><div><b>Comments</b><small>Allow people to comment on this post</small></div><label class="switch-control"><input id="postCommentsEnabled" type="checkbox" checked><span></span></label></div>
@@ -309,6 +309,6 @@
   <footer>© 2026 ABAROX <span>Built to create something bigger.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js?v=20261214-home-feed-polish"></script>
+  <script src="script.js?v=20261226-studio48"></script>
 </body>
 </html>
