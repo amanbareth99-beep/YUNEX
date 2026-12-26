@@ -1657,3 +1657,15 @@ body[data-theme="light"] #chat .chat-compose{background:#f5f8fc!important;border
 body[data-theme="light"] #chat .chat-message-field{background:#fff!important;border-color:#cbd9e8!important;}
 #chat .chat-message-field .chat-send-arrow{width:44px!important;min-width:44px!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important;font-size:21px!important;}
 #chat .chat-message-field{min-height:50px!important;}
+
+/* Chat list: search first, square avatars and live presence */
+#chatListOverlay .chat-list-search{margin:0 0 10px!important;flex:none}
+#chatListOverlay .chat-list-results{flex:1;min-height:0}
+.chat-list-avatar,.chat-list-avatar img,#chat .chat-heading .small-avatar,#chat #chatAvatar img{border-radius:10px!important;overflow:hidden}
+.list-name-line{display:flex;align-items:center;gap:8px;min-width:0}
+.list-presence{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#8997a7;display:inline-block}
+.list-presence.online{background:#22c55e;box-shadow:0 0 0 2px #22c55e25}
+.chat-list-row.is-pinned .pin-label{font-size:12px}
+.hug-request-actions{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:12px}
+.hug-request-actions button{border:0;border-radius:9px;padding:7px 12px;background:#168bff;color:white;font-weight:700}
+.hug-request-actions button+button{background:#64748b}
