@@ -1678,3 +1678,7 @@ body[data-theme="light"] .abarox-message-actions { background: #f7fafc; color: #
 #chatMessages .chat-bubble[data-message-id] { -webkit-touch-callout: none; }
 
 .chat-undo-delete { display:inline-block; padding:2px 6px; border:0; background:transparent; color:inherit; font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; }
+
+/* ABAROX post frame: fill the selected crop rather than letterboxing. */
+#photoStage .photo-preview img{object-fit:cover}
+#photoRatioPicker{display:flex}
