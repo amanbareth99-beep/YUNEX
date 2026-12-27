@@ -1037,6 +1037,45 @@
     $('abStudioBack').onclick=()=>{const ed=$('photoEditor');ed.hidden=true;$('photoSelectBox').hidden=false;$('photoCreateStep').classList.remove('has-photo');};
     $('abGalleryClose').onclick=()=>{if(history.length>1)history.back();else renderView('feed');};
     const stage=$('photoStage');for(const [id,l] of [['abTextLayer',abText],['abStickerLayer',abSticker]]){const el=$(id);let drag=null;el.addEventListener('pointerdown',e=>{e.stopPropagation();el.setPointerCapture(e.pointerId);drag=true;});el.addEventListener('pointermove',e=>{if(!drag)return;const r=stage.getBoundingClientRect();l.x=Math.max(.05,Math.min(.95,(e.clientX-r.left)/r.width));l.y=Math.max(.05,Math.min(.95,(e.clientY-r.top)/r.height));abRenderLayers();});el.addEventListener('pointerup',()=>drag=null);el.addEventListener('pointercancel',()=>drag=null);}
+    // Dedicated editor sheets. Values are committed only on Done.
+    const studio=$('photoEditor'), sheet=document.createElement('div');
+    sheet.id='abEditSheet'; sheet.hidden=true;
+    sheet.innerHTML='<div class="ab-sheet-handle"></div><div class="ab-sheet-reset"><button type="button" id="abSheetReset">Reset</button></div><div id="abSheetSlider" hidden><span id="abSheetLabel"></span><input type="range" id="abSheetRange" aria-label="Adjustment intensity"><output id="abSheetValue"></output></div><div id="abSheetChoices"></div><div id="abSheetHint"></div><div class="ab-sheet-footer"><button type="button" id="abSheetCancel">Cancel</button><b id="abSheetTitle"></b><button type="button" id="abSheetDone">Done</button></div>';
+    studio.append(sheet);
+    let sheetType='',snapshot=null,activeKey='',collapsed=false;
+    const edits=[['Adjust','', '◩'],['Lux','exposure','✧'],['Brightness','brightness','☼'],['Contrast','contrast','◐'],['Structure','clarity','△'],['Saturation','saturation','◉'],['Warmth','warmth','♨'],['Highlights','highlights','☀'],['Shadows','shadows','◒'],['Fade','fade','◌'],['Vibrance','vibrance','✦'],['Vignette','vignette','◎']];
+    const looks=[['Original','original','none'],['Vivid','vivid','saturate(1.25) contrast(1.08)'],['Warm','warm','sepia(.18) saturate(1.08)'],['Cool','cool','hue-rotate(12deg) saturate(1.08)'],['Fade','soft','contrast(.94) saturate(.92)'],['Mono','mono','grayscale(1)']];
+    const choices=$('abSheetChoices'),range=$('abSheetRange');
+    const refresh=()=>{editedPhotoBlob=null;updatePhotoEditorPreview();};
+    function selectEdit(key,label){
+      activeKey=key; choices.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.key===key));
+      const meta=photoAdjustmentMeta[key];$('abSheetSlider').hidden=!meta;
+      if(meta){range.min=meta.min;range.max=meta.max;range.value=photoEditorValues[key];$('abSheetLabel').textContent=label;$('abSheetValue').textContent=range.value;}
+    }
+    function openSheet(type){
+      snapshot={...photoEditorValues};sheetType=type;collapsed=false;sheet.hidden=false;studio.classList.add('ab-sheet-open');
+      $('abMainTools').hidden=true;$('abToolsBack').hidden=true;$('photoGestureAdjustOverlay').hidden=true;
+      $('abSheetTitle').textContent=type==='edit'?'Edit':'Filter';$('abSheetReset').hidden=type!=='edit';
+      $('abSheetHint').textContent=type==='filters'?'Tap a filter to preview':'';
+      $('abSheetSlider').hidden=true;choices.replaceChildren();choices.className=type==='edit'?'ab-edit-choices':'ab-filter-choices';
+      const items=type==='edit'?edits:looks;
+      items.forEach(([label,key,art])=>{
+        const b=document.createElement('button');b.type='button';b.dataset.key=key;
+        const name=document.createElement('small');name.textContent=label;
+        const pic=document.createElement('span');
+        if(type==='edit'){pic.textContent=art;b.append(name,pic);b.onclick=()=>{if(!key){$('abSheetSlider').hidden=true;activeKey='';choices.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));return;}selectEdit(key,label);};}
+        else {const im=document.createElement('img');im.src=photoEditorObjectUrl||'';im.style.filter=art;pic.append(im);b.append(name,pic);b.onclick=()=>{photoEditorValues.filter=key;choices.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));refresh();};b.classList.toggle('selected',photoEditorValues.filter===key);}
+        choices.append(b);
+      });
+      if(type==='edit'){activeKey='';choices.firstElementChild?.classList.add('selected');}
+    }
+    function closeSheet(cancel){if(cancel&&snapshot){photoEditorValues={...snapshot};refresh();}sheet.hidden=true;studio.classList.remove('ab-sheet-open');$('abMainTools').hidden=false;$('abToolsBack').hidden=true;sheetType='';}
+    $('abEdit').onclick=()=>openSheet('edit');$('abFilters').onclick=()=>openSheet('filters');
+    $('abSheetCancel').onclick=()=>closeSheet(true);$('abSheetDone').onclick=()=>closeSheet(false);
+    $('abSheetReset').onclick=()=>{const filter=photoEditorValues.filter;photoEditorValues={...photoEditorDefaults,filter,rotation:photoEditorValues.rotation};refresh();if(activeKey)selectEdit(activeKey,edits.find(x=>x[1]===activeKey)?.[0]||activeKey);};
+    range.oninput=()=>{if(!photoAdjustmentMeta[activeKey])return;photoEditorValues[activeKey]=Number(range.value);$('abSheetValue').textContent=range.value;refresh();};
+    let touchY=null;sheet.querySelector('.ab-sheet-handle').addEventListener('pointerdown',e=>{touchY=e.clientY;e.currentTarget.setPointerCapture(e.pointerId);});
+    sheet.querySelector('.ab-sheet-handle').addEventListener('pointerup',e=>{if(touchY!==null&&Math.abs(e.clientY-touchY)>20){collapsed=e.clientY>touchY;sheet.classList.toggle('ab-sheet-compact',collapsed);}touchY=null;});
     fileInput?.addEventListener('change',()=>{mode('main');requestAnimationFrame(()=>{updatePhotoEditorPreview();abRenderLayers();});});
     window.addEventListener('resize',()=>{if(photoEditorImage){updatePhotoEditorPreview();abRenderLayers();}});
   })();

@@ -1744,3 +1744,43 @@ body[data-theme="light"] .abarox-message-actions { background: #f7fafc; color: #
 #upload #postDetailsStep .post-publish-button{background:#586bff;color:#fff}
 #upload #uploadMessage{position:relative;z-index:1603}
 #upload .ab-gallery header #abGalleryNext{font-size:15px;color:#7586ff;font-weight:600}
+
+/* Studio is a dedicated full-screen flow: never show the app navigation. */
+body:has(#upload.active) nav.tabs,
+body:has(#upload.active) > header.topbar {
+  display:none !important;
+}
+#upload.active { z-index: 10000 !important; }
+#upload .photo-studio { z-index: 10001 !important; }
+/* Photo editor sheet: independent of app navigation and theme. */
+#upload .photo-studio{--studio-bg:#101519;--studio-panel:#1c1d1d;--studio-fg:#f7f7f7;--studio-muted:#adb2b6;--studio-chip:#30373c;background:var(--studio-bg)!important;color:var(--studio-fg)!important}
+body[data-theme="light"] #upload .photo-studio{--studio-bg:#f7f8fa;--studio-panel:#fff;--studio-fg:#17191d;--studio-muted:#626b76;--studio-chip:#e5e9ef}
+#upload .photo-studio-top,#upload .photo-studio-tools{background:var(--studio-bg)!important}
+#upload .photo-studio-top button,#upload #abMainTools button,#upload #abMainTools small{color:var(--studio-fg)}
+#upload #abMainTools button,#upload #abAudio{background:var(--studio-chip)!important}
+#upload .photo-studio [hidden]{display:none!important}
+#upload .photo-studio.ab-sheet-open .photo-studio-top,#upload .photo-studio.ab-sheet-open .photo-studio-tools,#upload .photo-studio.ab-sheet-open #photoRatioPicker{display:none!important}
+#upload .photo-studio.ab-sheet-open #photoStage{margin:0 auto!important;flex:0 0 auto!important;width:min(86%,calc(46dvh * var(--ab-ratio,.75)))!important;max-height:46dvh!important;align-self:center}
+#upload .photo-studio.ab-sheet-open{justify-content:flex-start!important;padding-top:3dvh!important}
+#abEditSheet{position:absolute;bottom:0;left:0;right:0;height:38dvh;min-height:210px;background:var(--studio-panel);color:var(--studio-fg);border-radius:16px 16px 0 0;display:flex;flex-direction:column;z-index:20;box-shadow:0 -4px 18px #0001;overflow:hidden}
+#abEditSheet[hidden]{display:none!important}
+.ab-sheet-handle{height:26px;flex:none;display:grid;place-items:center;touch-action:none}
+.ab-sheet-handle:after{content:'';width:44px;height:4px;background:var(--studio-muted);border-radius:8px}
+#abEditSheet button{color:inherit;background:transparent;border:0;box-shadow:none;padding:6px;font-size:15px}
+.ab-sheet-reset{text-align:center;min-height:26px}
+#abSheetReset{font-size:13px;color:var(--studio-muted)}
+#abSheetSlider{display:flex;align-items:center;gap:10px;padding:4px 16px;min-height:42px}
+#abSheetSlider span,#abSheetSlider output{font-size:12px;color:var(--studio-muted)}
+#upload #abSheetRange{appearance:none;flex:1;min-width:0;height:2px;background:var(--studio-muted);border:0;accent-color:#536dff;cursor:pointer;padding:0;margin:12px 0}
+#upload #abSheetRange::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:#657bff;box-shadow:0 0 0 4px #657bff30}
+#abSheetChoices{display:flex;align-items:center;gap:12px;overflow-x:auto;scrollbar-width:none;padding:8px 14px;flex:1;min-height:0}
+#abSheetChoices button{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0}
+#abSheetChoices small{font-size:13px;color:var(--studio-fg)}
+.ab-edit-choices button span{width:54px;height:54px;border:1px solid var(--studio-muted);border-radius:50%;display:grid;place-items:center;font-size:30px}
+#abSheetChoices button.selected span{outline:2px solid #657bff;outline-offset:2px}
+.ab-filter-choices button span{width:86px;height:86px;overflow:hidden;border-radius:8px;display:block}
+.ab-filter-choices img{width:100%;height:100%;object-fit:cover}
+#abSheetHint{text-align:center;font-size:12px;color:var(--studio-muted);padding:4px}
+.ab-sheet-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #8883;padding:8px 14px max(8px,env(safe-area-inset-bottom));flex:none}
+#abEditSheet.ab-sheet-compact{height:27dvh;min-height:175px}
+#upload .photo-studio.ab-sheet-open:has(.ab-sheet-compact) #photoStage{width:min(100%,calc(60dvh * var(--ab-ratio,.75)))!important;max-height:60dvh!important}
