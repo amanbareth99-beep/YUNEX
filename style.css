@@ -1804,3 +1804,23 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 #upload #abTextPanel,#upload #abStickerPanel,#upload #postDetailsStep textarea,#upload #postDetailsStep select{background:var(--studio-panel)!important;color:var(--studio-fg)!important}
 .ab-remote-typing{display:flex;align-items:center;gap:8px;align-self:flex-start;width:max-content;margin:5px 0 8px 8px;padding:7px 12px;border-radius:16px 16px 16px 4px;background:var(--panel2,#e3e7ed);color:var(--muted,#63758b);font-size:12px;letter-spacing:.3px}
 .ab-typing-wave{display:inline-flex;align-items:center;gap:3px;height:14px}.ab-typing-wave i{width:3px;height:9px;border-radius:5px;background:#647cff;animation:abTypingWave .85s ease-in-out infinite alternate}.ab-typing-wave i:nth-child(2){animation-delay:.2s}.ab-typing-wave i:nth-child(3){animation-delay:.4s}@keyframes abTypingWave{from{transform:scaleY(.45);opacity:.5}to{transform:scaleY(1.25);opacity:1}}
+
+/* Photo Studio refinement: large clean first preview, compact controls only when opened. */
+#upload .photo-studio:not(.ab-sheet-open) #photoStage{width:min(94%,calc(72dvh * var(--ab-ratio,.75)))!important;max-height:72dvh!important;flex:0 1 auto!important;margin:auto!important}
+#upload .photo-studio:not(.ab-sheet-open) #photoGestureAdjustOverlay{display:none!important}
+#upload .photo-studio.ab-sheet-open #photoStage{width:min(72%,calc(40dvh * var(--ab-ratio,.75)))!important;max-height:40dvh!important;margin:1dvh auto 0!important}
+#upload #abEditSheet{background:var(--studio-panel)!important;color:var(--studio-fg)!important}
+#upload #abSheetSlider{min-height:34px;padding:2px 18px;gap:9px}
+#upload #abSheetSlider span{font-size:10px;letter-spacing:.06em}
+#upload #abSheetSlider output{font-size:11px;min-width:28px;text-align:right}
+#upload #abSheetRange{height:2px!important;margin:10px 0!important;background:linear-gradient(90deg,var(--studio-accent),var(--studio-muted))!important}
+#upload #abSheetRange::-webkit-slider-thumb{width:12px!important;height:12px!important}
+#upload #abSheetRange::-moz-range-thumb{width:12px!important;height:12px!important}
+#upload .ab-cancel-post{font-size:13px!important;color:var(--studio-muted)!important;padding:7px 10px!important}
+#upload #postDetailsStep{background:var(--studio-bg)!important;color:var(--studio-fg)!important}
+#upload #postDetailsStep textarea,#upload #postDetailsStep select{background:var(--studio-panel)!important;color:var(--studio-fg)!important;border-color:var(--studio-muted)!important}
+.ab-chat-loading{min-height:180px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;align-content:center;color:var(--muted,#718096);font-size:12px;letter-spacing:.2px}
+.ab-chat-loading i{display:block;width:7px;height:7px;border-radius:50%;background:var(--blue,#657bff);animation:abChatLoad .8s ease-in-out infinite alternate}
+.ab-chat-loading i:nth-child(2){animation-delay:.18s}.ab-chat-loading i:nth-child(3){animation-delay:.36s}
+.ab-chat-loading span{flex-basis:100%;text-align:center;margin-top:7px}
+@keyframes abChatLoad{from{transform:translateY(2px);opacity:.4}to{transform:translateY(-4px);opacity:1}}
