@@ -1824,3 +1824,32 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 .ab-chat-loading i:nth-child(2){animation-delay:.18s}.ab-chat-loading i:nth-child(3){animation-delay:.36s}
 .ab-chat-loading span{flex-basis:100%;text-align:center;margin-top:7px}
 @keyframes abChatLoad{from{transform:translateY(2px);opacity:.4}to{transform:translateY(-4px);opacity:1}}
+
+
+/* Update 53 — Photo Studio layout and post-flow cleanup. */
+#upload .photo-studio:not(.ab-sheet-open) #photoAdjustList,
+#upload .photo-studio:not(.ab-sheet-open) #photoAdjustCategories,
+#upload .photo-studio:not(.ab-sheet-open) #photoToolTabs,
+#upload .photo-studio:not(.ab-sheet-open) #photoToolNote,
+#upload .photo-studio:not(.ab-sheet-open) #photoFilterList,
+#upload .photo-studio:not(.ab-sheet-open) #photoRatioPicker{display:none!important}
+#upload .photo-studio:not(.ab-sheet-open){height:100dvh!important;min-height:100dvh!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:0!important;padding:0 0 max(4px,env(safe-area-inset-bottom))!important;overflow:hidden!important}
+#upload .photo-studio:not(.ab-sheet-open) .photo-studio-top{flex:0 0 48px!important;min-height:48px!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;padding:0 16px!important}
+#upload .photo-studio:not(.ab-sheet-open) .photo-studio-top>b,
+#upload .photo-studio:not(.ab-sheet-open) .photo-studio-top .editor-reset{display:none!important}
+#upload .photo-studio:not(.ab-sheet-open) .photo-studio-top #abCancelPost{display:none!important}
+#upload .photo-studio:not(.ab-sheet-open) #photoStage{width:min(94vw,calc(78dvh * var(--ab-ratio,.75)))!important;height:min(78dvh,calc(94vw / var(--ab-ratio,.75)))!important;max-height:78dvh!important;min-height:0!important;flex:0 1 auto!important;align-self:center!important;margin:0 auto!important;background:transparent!important;border-radius:0!important;overflow:hidden!important}
+#upload #photoStage .photo-preview{background:transparent!important}
+#upload #photoStage .photo-preview img{object-fit:cover!important;width:100%!important;height:100%!important}
+#upload .photo-studio:not(.ab-sheet-open) #photoStudioTools{flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:10px 12px max(10px,env(safe-area-inset-bottom))!important;margin:0!important;background:var(--studio-bg)!important}
+#upload .photo-studio:not(.ab-sheet-open) #abMainTools{display:flex!important;align-items:stretch!important;justify-content:space-between!important;gap:8px!important;width:100%!important}
+#upload .photo-studio:not(.ab-sheet-open) #abMainTools button{flex:1 1 0!important;max-width:none!important;min-height:68px!important;border-radius:10px!important}
+#upload .photo-studio.ab-sheet-open #photoStage{background:transparent!important;width:min(90vw,calc(43dvh * var(--ab-ratio,.75)))!important;max-height:43dvh!important;margin:2dvh auto 0!important;flex:0 1 auto!important}
+#upload .photo-studio.ab-sheet-open #photoStage .photo-preview img{object-fit:cover!important}
+#upload #abEditSheet{background:var(--studio-panel)!important}
+#upload #postDetailsStep .post-details-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+#upload #postDetailsStep .post-details-top #abCancelPost{order:3!important;margin-left:auto!important;color:var(--studio-accent)!important;font-size:13px!important;font-weight:700!important;white-space:nowrap!important;padding:8px 4px!important}
+#upload #postDetailsStep .post-details-top #postDetailsBack{order:1!important}
+#upload #postDetailsStep .post-details-top>b{order:2!important}
+#upload #postDetailsStep{overflow-y:auto!important;overscroll-behavior:contain!important}
+#upload .photo-studio-top #abCancelPost{display:none!important}
