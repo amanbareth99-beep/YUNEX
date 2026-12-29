@@ -1165,7 +1165,34 @@
     if(file.size>25*1024*1024){fileInput.value='';showPostMessage('Photo 25 MB se chhoti honi chahiye.',true);if(editor)editor.hidden=true;return;}
     photoEditorObjectUrl=URL.createObjectURL(file);
     const element = document.createElement('img'); element.alt = 'Photo preview'; element.src = photoEditorObjectUrl;
-    element.onload=()=>{photoEditorImage=element;const createStep=document.getElementById('photoCreateStep');if(createStep)createStep.classList.add('has-photo');const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=true;const editor=document.getElementById('photoEditor');if(editor)editor.hidden=false;requestAnimationFrame(()=>{updatePhotoEditorPreview();abRenderLayers();});};
+    element.onload=()=>{
+      photoEditorImage=element;
+      const createStep=document.getElementById('photoCreateStep');if(createStep)createStep.classList.add('has-photo');
+      const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=true;
+      const editor=document.getElementById('photoEditor');if(editor)editor.hidden=false;
+      // Wait for the visible editor stage to receive its real dimensions before
+      // sizing the image. This prevents the blank first frame on mobile browsers.
+      let previewLayoutAttempts=0;
+      const paintPreview=()=>{
+        const stage=document.getElementById('photoStage');
+        if(!stage||!photoEditorImage||previewLayoutAttempts++>60)return;
+        if(stage.clientWidth>0&&stage.clientHeight>0){
+          updatePhotoEditorPreview();abRenderLayers();
+        }else requestAnimationFrame(paintPreview);
+      };
+      requestAnimationFrame(()=>requestAnimationFrame(paintPreview));
+      if(window.ResizeObserver){
+        const stage=document.getElementById('photoStage');
+        if(stage){
+          const observer=new ResizeObserver(()=>{
+            if(stage.clientWidth>0&&stage.clientHeight>0&&photoEditorImage){
+              updatePhotoEditorPreview();abRenderLayers();observer.disconnect();
+            }
+          });
+          observer.observe(stage);
+        }
+      }
+    };
     preview.appendChild(element); resetPhotoEditor();
   });
 
