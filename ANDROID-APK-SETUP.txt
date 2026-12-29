@@ -1,0 +1,28 @@
+# ABAROX Android wrapper — first build
+
+This patch adds a Capacitor Android wrapper and a GitHub Actions workflow. It does not change the existing ABAROX website files.
+
+## Apply to the correct branch
+
+1. Extract this ZIP.
+2. Upload the included files/folders to the **root** of the existing `supabase-auth-test` branch.
+3. Do not upload these files to `main`.
+4. Commit the changes. The workflow starts automatically on a push to `supabase-auth-test`.
+
+## Download the APK
+
+1. Open the repository's **Actions** tab.
+2. Open the latest **Build ABAROX Android APK** run.
+3. Wait until it completes successfully.
+4. Under **Artifacts**, download `ABAROX-Android-APK`.
+5. Extract the artifact ZIP; install `app-debug.apk` on the Android phone.
+
+You can also start a build manually from Actions → Build ABAROX Android APK → Run workflow.
+
+## Notes
+
+- This first workflow creates a **debug APK** for device testing. It is not a Play Store release build.
+- The app loads the existing website files locally inside Capacitor; Supabase-backed features still need an internet connection.
+- `www/` and `android/` are generated during the cloud build and are not included in this patch.
+- The wrapper does not change or repair existing website behavior. The Photo Studio white-screen issue remains postponed as requested.
+- Capacitor 8 supports Android 7+; the user's Android 12 device is within its supported range.

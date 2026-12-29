@@ -1,0 +1,9 @@
+{
+  "appId": "com.abarox.app",
+  "appName": "ABAROX",
+  "webDir": "www",
+  "backgroundColor": "#070b14",
+  "android": {
+    "allowMixedContent": false
+  }
+}
