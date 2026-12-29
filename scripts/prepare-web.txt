@@ -1,0 +1,17 @@
+import { cp, mkdir, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+
+const root = process.cwd();
+const out = `${root}/www`;
+const required = ['index.html', 'script.js', 'style.css', 'supabase-config.js', 'assets'];
+for (const item of required) {
+  if (!existsSync(`${root}/${item}`)) {
+    throw new Error(`ABAROX web source is missing: ${item}`);
+  }
+}
+await rm(out, { recursive: true, force: true });
+await mkdir(out, { recursive: true });
+for (const item of required) {
+  await cp(`${root}/${item}`, `${out}/${item}`, { recursive: true });
+}
+console.log('Prepared ABAROX web files for the Android app.');
