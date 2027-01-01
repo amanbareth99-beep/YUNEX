@@ -1913,3 +1913,30 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
   outline-offset:-1px!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)!important;
 }
+
+
+/* ABAROX Photo Studio refinement — stable image reveal, compact lower edit tray, premium tools. */
+#upload #photoEditor[hidden]{display:none!important}
+#upload #photoStage.has-selected-photo{border:1px solid rgba(37,151,255,.9)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 0 1px rgba(18,105,190,.12)!important}
+#upload #photoStage.has-selected-photo .photo-preview{outline:0!important}
+#upload #photoStage.has-selected-photo .photo-preview img{outline:0!important}
+#upload .photo-studio.ab-sheet-open #abEditSheet{
+  height:30dvh!important;min-height:205px!important;max-height:270px!important;
+  flex-basis:30dvh!important;justify-content:flex-start!important;
+}
+#upload .photo-studio.ab-sheet-open #abSheetChoices{
+  flex:0 0 86px!important;height:86px!important;min-height:86px!important;max-height:86px!important;
+  margin:0!important;padding:2px 12px 4px!important;gap:10px!important;
+}
+#upload .photo-studio.ab-sheet-open #abSheetChoices button{min-width:66px!important;gap:7px!important}
+#upload .photo-studio.ab-sheet-open .ab-sheet-footer{margin-top:auto!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+#upload .photo-studio.ab-sheet-open .ab-sheet-reset{flex-basis:26px!important;min-height:26px!important}
+#upload .photo-studio.ab-sheet-open #abSheetHint{display:none!important}
+#upload #abMainTools button{gap:7px!important}
+#upload #abMainTools .ab-main-icon{width:27px!important;height:27px!important;display:block!important;overflow:visible!important;filter:drop-shadow(0 1px 1px #0002)}
+#upload #abMainTools small{font-size:11px!important;font-weight:600!important;letter-spacing:.15px!important}
+#upload #abSheetChoices button span svg{width:30px!important;height:30px!important;display:block!important;overflow:visible!important}
+#upload #abSheetChoices button span{display:grid!important;place-items:center!important;width:58px!important;height:58px!important;border-radius:18px!important}
+#upload #abSheetChoices button small{font-size:11px!important;font-weight:600!important}
+.founder-badge-crown{filter:drop-shadow(0 0 2px #ffd45a99) drop-shadow(0 1px 1px #5d350c)!important}
+.founder-crown-badge{box-shadow:inset 0 1px 0 #fff2b655,0 1px 5px #e9b94c22!important}
