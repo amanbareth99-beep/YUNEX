@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#070b14">
   <title>ABAROX — Connect. Create. Win.</title>
   <meta name="description" content="ABAROX — Connect. Create. Win. A social media and competition platform.">
-  <link rel="stylesheet" href="style.css?v=20270101-studio56">
+  <link rel="stylesheet" href="style.css?v=20261226-studio48">
 </head>
 <body>
   <header class="topbar">
@@ -53,13 +53,11 @@
 
     <section id="explore" class="view">
       <p class="eyebrow">FIND YOUR PEOPLE</p><h2>Explore</h2>
-      <input class="search" id="exploreSearch" placeholder="Search username or ABAROX ID (e.g. @amanbareth / ABX-000001)…" autocomplete="off">
-      <div class="hashtag-explore-row"><input class="search" id="hashtagExploreSearch" placeholder="Search posts by #hashtag…" autocomplete="off"><button type="button" class="secondary" id="hashtagExploreButton">Search</button></div>
-      <div id="exploreSearchResults" class="explore-search-results" aria-live="polite">Username ya ABAROX ID se search karein.</div>
-      <div class="category-grid">
-        <button>🎭<b>Comedy</b></button><button>💃<b>Dancing</b></button><button>🎤<b>Singing</b></button><button>🎮<b>Gaming</b></button><button>🎨<b>Art</b></button><button>🌟<b>Talent</b></button>
-      </div>
-      <div class="notice">Search public profiles by username or ABAROX ID. Private profiles are shown only when your account has permission to view them.</div>
+      <input class="search" id="exploreSearch" placeholder="Search users, ABAROX ID or #hashtag…" autocomplete="off">
+      <div id="exploreSearchResults" class="explore-search-results" aria-live="polite">Search users or type #hashtag.</div>
+      <h3 id="exploreFeedHeading">Latest public posts</h3>
+      <div id="explorePostFeed" class="real-post-feed"></div>
+      <h3 id="hashtagExploreHeading" hidden></h3><div id="hashtagExploreFeed" class="real-post-feed" hidden></div>
     </section>
 
     <section id="upload" class="view">
@@ -77,7 +75,7 @@
               <button type="button" class="photo-tools-toggle" id="photoToolsToggle" aria-label="Show editing tools" hidden>＋</button>
             </div>
             <div class="photo-ratio-picker" id="photoRatioPicker" role="group" aria-label="Photo frame ratio"><span>Frame</span><button type="button" data-photo-ratio="portrait" class="selected">Portrait</button><button type="button" data-photo-ratio="square">Square</button><button type="button" data-photo-ratio="landscape">Landscape</button></div>
-            <div class="photo-studio-tools" id="photoStudioTools"><div id="abMainTools"><button type="button" id="abText"><svg class="ab-main-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M12 6v13M8 19h8M7 6l5 13L17 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><small>Text</small></button><button type="button" id="abSticker"><svg class="ab-main-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 15.5 11 12l2.2 2 2.1-2.5 2.7 4H8Z" fill="currentColor" opacity=".55"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/></svg><small>Overlay</small></button><button type="button" id="abFilters"><svg class="ab-main-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" opacity=".28"/></svg><small>Filter</small></button><button type="button" id="abEdit"><svg class="ab-main-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="18" r="2" fill="currentColor"/></svg><small>Edit</small></button><button type="button" id="abRatio"><svg class="ab-main-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M10 4v16" stroke="currentColor" stroke-width="1.2" opacity=".65"/></svg><small>Ratio</small></button></div><div id="abTextPanel" hidden><div class="ab-text-top"><button type="button" id="abTextCancel">×</button><button type="button" id="abTextDone">Done</button></div><textarea id="abTextInput" placeholder="Add text…" maxlength="160"></textarea><div class="ab-text-options"><button type="button" id="abFont">Aa</button><input type="color" id="abColor" value="#ffffff" aria-label="Text color"><button type="button" id="abTextBg">▣</button><button type="button" id="abAlign">≡</button></div></div><div id="abStickerPanel" hidden><input id="abEmoji" placeholder="Enter emoji or short sticker" maxlength="16"><button type="button" id="abStickerDone">Done</button><button type="button" id="abStickerRemove">Remove</button></div><button type="button" id="abToolsBack" hidden>‹ Back to tools</button>
+            <div class="photo-studio-tools" id="photoStudioTools"><div id="abMainTools"><button type="button" id="abText">Aa<small>Text</small></button><button type="button" id="abSticker">▣<small>Overlay</small></button><button type="button" id="abFilters">◐<small>Filter</small></button><button type="button" id="abEdit">☷<small>Edit</small></button><button type="button" id="abRatio">▧<small>Ratio</small></button></div><div id="abTextPanel" hidden><div class="ab-text-top"><button type="button" id="abTextCancel">×</button><button type="button" id="abTextDone">Done</button></div><textarea id="abTextInput" placeholder="Add text…" maxlength="160"></textarea><div class="ab-text-options"><button type="button" id="abFont">Aa</button><input type="color" id="abColor" value="#ffffff" aria-label="Text color"><button type="button" id="abTextBg">▣</button><button type="button" id="abAlign">≡</button></div></div><div id="abStickerPanel" hidden><input id="abEmoji" placeholder="Enter emoji or short sticker" maxlength="16"><button type="button" id="abStickerDone">Done</button><button type="button" id="abStickerRemove">Remove</button></div><button type="button" id="abToolsBack" hidden>‹ Back to tools</button>
               <div class="photo-tool-tabs" id="photoToolTabs" role="toolbar" aria-label="Photo editing tools">
                 <button type="button" data-photo-tool="crop">⌗<small>Crop</small></button><button type="button" data-photo-tool="rotate">↻<small>Rotate</small></button><button type="button" data-photo-tool="adjust" class="active">☷<small>Adjust</small></button><button type="button" data-photo-tool="filters">◐<small>Filters</small></button><button type="button" data-photo-tool="natural">✧<small>Natural</small></button><button type="button" data-photo-tool="beauty">✦<small>Beauty</small></button><button type="button" data-photo-tool="more">•••<small>More</small></button>
               </div>
@@ -124,7 +122,7 @@
           <div class="profile-identity-column">
             <div class="founder-identity"><h2 id="founderName">Aman Bareth</h2><span class="founder-verified" title="Verified profile">✦</span><button type="button" class="profile-more-button" id="profileMoreButton" aria-label="More profile options" aria-expanded="false">⋮</button><div class="profile-more-menu" id="profileMoreMenu" hidden><button type="button" id="openStarredPosts">⭐ Starred Photos</button></div></div>
             <div class="profile-badge-id-row">
-              <div class="founder-badge founder-crown-badge" id="founderCrownBadge"><svg class="founder-badge-crown" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><defs><linearGradient id="abaroxCrownMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8c8"/><stop offset=".2" stop-color="#f9d66b"/><stop offset=".42" stop-color="#a96712"/><stop offset=".62" stop-color="#ffe99a"/><stop offset=".82" stop-color="#c18420"/><stop offset="1" stop-color="#fff1ae"/></linearGradient><linearGradient id="abaroxCrownEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#e8ae36"/><stop offset="1" stop-color="#75440c"/></linearGradient></defs><path d="M2 4.2 6.7 8 11.9 1.8 17.2 8 22 4.2 20 15.8H4L2 4.2Z" fill="url(#abaroxCrownMetal)" stroke="url(#abaroxCrownEdge)" stroke-width="1" stroke-linejoin="round"/><path d="m4.2 5.2 2.8 2.1 4.9-4.7 5.1 4.7 2.8-2.1-1.5 8.8H5.7L4.2 5.2Z" fill="#fff4b2" opacity=".16"/><path d="M4.1 16.8h15.8" stroke="#fff8d4" stroke-width="1.2" stroke-linecap="round"/><path d="m6.7 8 1.1 5.5m4.1-10.2v9.9m4.1-5.2-1.1 5.5" stroke="#fff6c2" stroke-width=".65" opacity=".8" stroke-linecap="round"/><circle cx="11.9" cy="2.4" r="1" fill="#fffbdc"/><circle cx="6.7" cy="8" r=".8" fill="#fffbdc"/><circle cx="17.2" cy="8" r=".8" fill="#fffbdc"/></svg><span>FOUNDER</span></div>
+              <div class="founder-badge founder-crown-badge" id="founderCrownBadge"><svg class="founder-badge-crown" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><path d="M2 4.2 6.7 8 11.9 1.8 17.2 8 22 4.2 20 15.8H4L2 4.2Z" fill="currentColor" stroke="#fff0ad" stroke-width=".7" stroke-linejoin="round"/><path d="M4.1 16.8h15.8" stroke="#fff0ad" stroke-width="1.2" stroke-linecap="round"/></svg><span>FOUNDER</span></div>
               <div class="founder-id-row"><span>ABX ID</span><b id="founderId">Loading ABAROX ID…</b></div>
             </div>
           </div>
@@ -309,7 +307,7 @@
   <footer>© 2026 ABAROX <span>Built to create something bigger.</span></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js?v=20270101-studio56"></script>
+  <script src="script.js?v=20261226-studio48"></script>
   <script src="android-back.js"></script>
 </body>
 </html>
