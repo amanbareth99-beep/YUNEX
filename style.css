@@ -1894,3 +1894,22 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 #upload .photo-studio.ab-sheet-open .ab-sheet-footer{order:5!important;flex:0 0 auto!important;margin:0!important;}
 #upload .photo-studio.ab-sheet-open .ab-sheet-reset{order:1!important;flex:0 0 30px!important;min-height:30px!important;}
 #upload .photo-studio.ab-sheet-open #abSheetSlider{order:2!important;flex:0 0 auto!important;}
+
+
+/* ABAROX Photo Studio — selected-photo clarity and first-frame stability. */
+#upload #photoStage.has-selected-photo{
+  box-sizing:border-box!important;
+  border:1px solid rgba(24,144,255,.92)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important;
+}
+#upload #photoStage .photo-preview{
+  min-width:0!important;min-height:0!important;
+}
+#upload #photoStage .photo-preview img{
+  display:block!important;visibility:visible!important;opacity:1!important;
+}
+#upload #abGalleryGrid button.chosen{
+  outline:1px solid var(--blue,#168bff)!important;
+  outline-offset:-1px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)!important;
+}

@@ -1164,36 +1164,50 @@
     if (!file.type.startsWith('image/')) { fileInput.value = ''; showPostMessage('Abhi sirf photo posts allowed hain. Video/Reels baad ke phase mein aayenge.', true); if(editor)editor.hidden=true; return; }
     if(file.size>25*1024*1024){fileInput.value='';showPostMessage('Photo 25 MB se chhoti honi chahiye.',true);if(editor)editor.hidden=true;return;}
     photoEditorObjectUrl=URL.createObjectURL(file);
-    const element = document.createElement('img'); element.alt = 'Photo preview'; element.src = photoEditorObjectUrl;
+    const element = document.createElement('img');
+    element.alt = 'Photo preview';
+    element.decoding = 'async';
+    element.loading = 'eager';
+    element.draggable = false;
+    element.style.cssText = 'display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;opacity:1;visibility:visible;';
+    // Mount the image before assigning its URL. Some Android WebViews can
+    // complete a local object-URL load before the image is attached to the DOM.
+    preview.appendChild(element);
+    resetPhotoEditor();
     element.onload=()=>{
       photoEditorImage=element;
       const createStep=document.getElementById('photoCreateStep');if(createStep)createStep.classList.add('has-photo');
       const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=true;
       const editor=document.getElementById('photoEditor');if(editor)editor.hidden=false;
-      // Wait for the visible editor stage to receive its real dimensions before
-      // sizing the image. This prevents the blank first frame on mobile browsers.
-      let previewLayoutAttempts=0;
+      const stage=document.getElementById('photoStage');
+      if(stage){
+        // Force the newly-visible stage to take its layout before the first paint.
+        stage.getBoundingClientRect();
+        stage.classList.add('has-selected-photo');
+      }
       const paintPreview=()=>{
-        const stage=document.getElementById('photoStage');
-        if(!stage||!photoEditorImage||previewLayoutAttempts++>60)return;
-        if(stage.clientWidth>0&&stage.clientHeight>0){
-          updatePhotoEditorPreview();abRenderLayers();
-        }else requestAnimationFrame(paintPreview);
+        if(!stage||!photoEditorImage)return;
+        const rect=stage.getBoundingClientRect();
+        if(rect.width>0&&rect.height>0){updatePhotoEditorPreview();abRenderLayers();}
+        else requestAnimationFrame(paintPreview);
       };
-      requestAnimationFrame(()=>requestAnimationFrame(paintPreview));
-      if(window.ResizeObserver){
-        const stage=document.getElementById('photoStage');
-        if(stage){
-          const observer=new ResizeObserver(()=>{
-            if(stage.clientWidth>0&&stage.clientHeight>0&&photoEditorImage){
-              updatePhotoEditorPreview();abRenderLayers();observer.disconnect();
-            }
-          });
-          observer.observe(stage);
-        }
+      requestAnimationFrame(paintPreview);
+      if(window.ResizeObserver&&stage){
+        const observer=new ResizeObserver(()=>{
+          const rect=stage.getBoundingClientRect();
+          if(rect.width>0&&rect.height>0&&photoEditorImage){
+            updatePhotoEditorPreview();abRenderLayers();observer.disconnect();
+          }
+        });
+        observer.observe(stage);
       }
     };
-    preview.appendChild(element); resetPhotoEditor();
+    element.onerror=()=>{
+      preview.replaceChildren();
+      if(editor)editor.hidden=true;
+      showPostMessage('Photo preview load nahi ho paya. Dobara photo select karein.',true);
+    };
+    element.src=photoEditorObjectUrl;
   });
 
   document.getElementById('postMusicFile')?.addEventListener('change', async event=>{
