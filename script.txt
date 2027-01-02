@@ -834,8 +834,9 @@
 
   // Android/browser Back: go to the previous YUNEX screen, not out of the site.
   window.addEventListener('popstate', event => {
+    const fullPostOverlay=document.getElementById('abaroxFullPostViewer');if(fullPostOverlay&&!fullPostOverlay.hidden){fullPostOverlay.hidden=true;fullPostOverlay.querySelector('.abarox-full-post-content')?.replaceChildren();document.body.classList.remove('abarox-full-post-open');const back=unifiedPostViewerReturn;unifiedPostViewerReturn=null;if(back){const target=document.getElementById(back.view==='explore'?'explore':back.view==='profile'?'profile':'feed');if(target)target.scrollTop=back.scroll;}return;}
     const profilePostOverlay=document.getElementById('profilePostViewOverlay');if(profilePostOverlay&&!profilePostOverlay.hidden){profilePostOverlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');return;}
-    if(exploreDetailOverlay&&!exploreDetailOverlay.hidden){exploreDetailOverlay._restore?.();return;}
+    if(typeof exploreDetailOverlay!=='undefined'&&exploreDetailOverlay&&!exploreDetailOverlay.hidden){exploreDetailOverlay._restore?.();return;}
     const detailsStep=document.getElementById('postDetailsStep'),photoStep=document.getElementById('photoCreateStep'),photoStudio=document.getElementById('photoEditor');
     if(detailsStep&&!detailsStep.hidden){detailsStep.hidden=true;if(photoStep)photoStep.hidden=false;if(photoStudio)photoStudio.hidden=false;history.replaceState({...event.state,abaroxPhotoDetails:false,abaroxPhotoStudio:true},'',location.href);return;}
     if(event.state?.abaroxChatList){renderView(event.state.view||'feed');openPersonalChatList(true);return;}
@@ -989,7 +990,7 @@
         const iw=photoEditorImage.naturalWidth, ih=photoEditorImage.naturalHeight;
         const rotated=Math.abs(v.rotation)%180===90;
         const rw=rotated?ih:iw,rh=rotated?iw:ih;
-        const cover=Math.max(w/rw,h/rh), z=photoFrameTransform.scale;
+        const cover=Math.min(w/rw,h/rh), z=photoFrameTransform.scale;
         const maxX=Math.max(0,(rw*cover*z-w)/2),maxY=Math.max(0,(rh*cover*z-h)/2);
         photoFrameTransform.x=Math.max(-maxX,Math.min(maxX,photoFrameTransform.x));
         photoFrameTransform.y=Math.max(-maxY,Math.min(maxY,photoFrameTransform.y));
@@ -1011,7 +1012,7 @@
     const fadeFilter=(v.fade||0)*0.0015;
     const vibranceBoost=1+(v.vibrance||0)*0.003;
     previewImage.style.filter = `brightness(${v.brightness*exposure}%) contrast(${Math.max(30,v.contrast*(1+contrastBoost))}%) saturate(${Math.max(0,v.saturation*vibranceBoost)}%) sepia(${Math.max(0,v.warmth)/100}) hue-rotate(${Math.min(0,v.warmth)*0.35+tintHue}deg) blur(${Math.max(0,blur-(v.noiseReduction||0)*0.008)}px)${extra} opacity(${1-fadeFilter})`;
-    previewImage.style.transform = `translate(${photoFrameTransform.x}px,${photoFrameTransform.y}px) scale(${photoFrameTransform.scale}) rotate(${v.rotation}deg)`;
+    previewImage.style.transform = `translate(calc(-50% + ${photoFrameTransform.x}px),calc(-50% + ${photoFrameTransform.y}px)) scale(${photoFrameTransform.scale}) rotate(${v.rotation}deg)`;
     document.querySelectorAll('[data-smooth-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.smoothMode===v.mode));
     const meta=photoAdjustmentMeta[activePhotoAdjustment];
     const line=document.getElementById('gestureAdjustment');
@@ -1153,7 +1154,7 @@
     const blur=Math.max(0,values.smooth)*(values.mode==='beauty'?0.035:0.018);
     let preset='';if(values.filter==='vivid')preset=' saturate(1.25) contrast(1.08)';if(values.filter==='warm')preset=' sepia(.18) saturate(1.08)';if(values.filter==='cool')preset=' hue-rotate(12deg) saturate(1.08)';if(values.filter==='mono')preset=' grayscale(1)';if(values.filter==='soft')preset=' contrast(.94) saturate(.92)';
     const exportExposure=Math.pow(2,(values.exposure||0)/100);const exportContrast=Math.max(30,values.contrast*(1+(values.clarity||0)*0.0015+(values.dehaze||0)*0.001));const exportSaturation=Math.max(0,values.saturation*(1+(values.vibrance||0)*0.003));ctx.filter=`brightness(${values.brightness*exportExposure}%) contrast(${exportContrast}%) saturate(${exportSaturation}%) sepia(${Math.max(0,values.warmth)/100}) hue-rotate(${Math.min(0,values.warmth)*0.35+(values.tint||0)*0.18}deg) opacity(${1-(values.fade||0)*0.0015})${preset}`;
-    const stageRect=document.getElementById('photoStage')?.getBoundingClientRect();const rotated=Math.abs(values.rotation)%180===90;const rotatedWidth=rotated?sourceHeight:sourceWidth,rotatedHeight=rotated?sourceWidth:sourceHeight;const coverScale=Math.max(canvas.width/rotatedWidth,canvas.height/rotatedHeight);const panX=stageRect?.width?photoFrameTransform.x*(canvas.width/stageRect.width):0;const panY=stageRect?.height?photoFrameTransform.y*(canvas.height/stageRect.height):0;ctx.translate(canvas.width/2+panX,canvas.height/2+panY);ctx.rotate(values.rotation*Math.PI/180);ctx.scale(coverScale*photoFrameTransform.scale,coverScale*photoFrameTransform.scale);ctx.drawImage(image,-sourceWidth/2,-sourceHeight/2,sourceWidth,sourceHeight);ctx.setTransform(1,0,0,1,0,0);
+    const stageRect=document.getElementById('photoStage')?.getBoundingClientRect();const rotated=Math.abs(values.rotation)%180===90;const rotatedWidth=rotated?sourceHeight:sourceWidth,rotatedHeight=rotated?sourceWidth:sourceHeight;const coverScale=Math.min(canvas.width/rotatedWidth,canvas.height/rotatedHeight);const panX=stageRect?.width?photoFrameTransform.x*(canvas.width/stageRect.width):0;const panY=stageRect?.height?photoFrameTransform.y*(canvas.height/stageRect.height):0;ctx.translate(canvas.width/2+panX,canvas.height/2+panY);ctx.rotate(values.rotation*Math.PI/180);ctx.scale(coverScale*photoFrameTransform.scale,coverScale*photoFrameTransform.scale);ctx.drawImage(image,-sourceWidth/2,-sourceHeight/2,sourceWidth,sourceHeight);ctx.setTransform(1,0,0,1,0,0);
     if(blur>0){
       const softened=document.createElement('canvas');softened.width=canvas.width;softened.height=canvas.height;
       const sctx=softened.getContext('2d');sctx.filter=`blur(${Math.min(2.5,blur)}px)`;sctx.drawImage(canvas,0,0);ctx.save();ctx.globalAlpha=Math.min(.32,values.smooth/320);ctx.filter='none';ctx.drawImage(softened,0,0);ctx.restore();
@@ -1189,16 +1190,17 @@
     // complete a local object-URL load before the image is attached to the DOM.
     preview.appendChild(element);
     resetPhotoEditor();
-    let photoPreviewResolved=false;
-    const finishPhotoPreview=()=>{
-      if(photoPreviewResolved||!element.naturalWidth||!element.naturalHeight)return;
-      photoPreviewResolved=true;
+    element.onload=()=>{
       photoEditorImage=element;
       const createStep=document.getElementById('photoCreateStep');if(createStep)createStep.classList.add('has-photo');
       const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=true;
       const editor=document.getElementById('photoEditor');if(editor)editor.hidden=false;
       const stage=document.getElementById('photoStage');
-      if(stage){stage.getBoundingClientRect();stage.classList.add('has-selected-photo');}
+      if(stage){
+        // Force the newly-visible stage to take its layout before the first paint.
+        stage.getBoundingClientRect();
+        stage.classList.add('has-selected-photo');
+      }
       const paintPreview=()=>{
         if(!stage||!photoEditorImage)return;
         const rect=stage.getBoundingClientRect();
@@ -1209,23 +1211,19 @@
       if(window.ResizeObserver&&stage){
         const observer=new ResizeObserver(()=>{
           const rect=stage.getBoundingClientRect();
-          if(rect.width>0&&rect.height>0&&photoEditorImage){updatePhotoEditorPreview();abRenderLayers();observer.disconnect();}
+          if(rect.width>0&&rect.height>0&&photoEditorImage){
+            updatePhotoEditorPreview();abRenderLayers();observer.disconnect();
+          }
         });
         observer.observe(stage);
       }
     };
-    element.onload=finishPhotoPreview;
     element.onerror=()=>{
-      photoPreviewResolved=true;preview.replaceChildren();
+      preview.replaceChildren();
       if(editor)editor.hidden=true;
-      const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=false;
       showPostMessage('Photo preview load nahi ho paya. Dobara photo select karein.',true);
     };
     element.src=photoEditorObjectUrl;
-    // Android WebViews occasionally miss the load event for local object URLs.
-    // decode() provides a second, safe route to the same one-time ready handler.
-    if(typeof element.decode==='function')element.decode().then(finishPhotoPreview).catch(()=>{});
-
   });
 
   document.getElementById('postMusicFile')?.addEventListener('change', async event=>{
@@ -1364,7 +1362,7 @@
     const moreText=document.createElement('button');moreText.type='button';moreText.className='caption-more';moreText.textContent='More';moreText.addEventListener('click',()=>{caption.classList.toggle('caption-expanded');moreText.textContent=caption.classList.contains('caption-expanded')?'Less':'More';});
     if(post.likes_count_visible!==false)meta.append(likes);meta.append(caption,moreText);
     const mediaFrame=document.createElement('div');mediaFrame.className='post-media-frame';
-    const image=document.createElement('img');image.className='real-post-image';image.src=imageUrl;image.alt='ABAROX photo post';image.loading='lazy';image.decoding='async';image.setAttribute('role','button');image.setAttribute('tabindex','0');image.setAttribute('aria-label','Double tap to zoom or restore photo');const setPhotoZoom=(zoomed,x,y)=>{if(zoomed){const r=image.getBoundingClientRect();image.style.setProperty('--photo-zoom-origin',`${Math.max(0,Math.min(100,((x-r.left)/r.width)*100))}% ${Math.max(0,Math.min(100,((y-r.top)/r.height)*100))}%`);}image.classList.toggle('photo-zoomed',zoomed);image.setAttribute('aria-pressed',zoomed?'true':'false');};let lastPhotoTap=0,lastPhotoPoint=null,lastTouchZoomAt=0;image.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;if(image.classList.contains('photo-zoomed')){setPhotoZoom(false);lastPhotoTap=0;lastPhotoPoint=null;return;}const now=Date.now(),point={x:e.clientX,y:e.clientY};if(now-lastPhotoTap<360&&lastPhotoPoint&&Math.hypot(point.x-lastPhotoPoint.x,point.y-lastPhotoPoint.y)<42){setPhotoZoom(true,point.x,point.y);lastTouchZoomAt=Date.now();lastPhotoTap=0;lastPhotoPoint=null;}else{lastPhotoTap=now;lastPhotoPoint=point;}});image.addEventListener('dblclick',e=>{e.preventDefault();if(Date.now()-lastTouchZoomAt<600)return;if(!image.classList.contains('photo-zoomed'))setPhotoZoom(true,e.clientX,e.clientY);else setPhotoZoom(false);});image.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPhotoZoom(!image.classList.contains('photo-zoomed'));}});mediaFrame.append(image);
+    const image=document.createElement('img');image.className='real-post-image';image.src=imageUrl;image.alt='ABAROX photo post';image.loading='lazy';image.decoding='async';image.setAttribute('role','button');image.setAttribute('tabindex','0');image.setAttribute('aria-label','Double tap to zoom or restore photo');const setPhotoZoom=(zoomed,x,y)=>{if(zoomed){const r=image.getBoundingClientRect();image.style.setProperty('--photo-zoom-origin',`${Math.max(0,Math.min(100,((x-r.left)/r.width)*100))}% ${Math.max(0,Math.min(100,((y-r.top)/r.height)*100))}%`);}image.classList.toggle('photo-zoomed',zoomed);image.setAttribute('aria-pressed',zoomed?'true':'false');};let lastPhotoTap=0,lastPhotoPoint=null,lastTouchZoomAt=0;image.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;if(image.classList.contains('photo-zoomed')){setPhotoZoom(false);lastPhotoTap=0;lastPhotoPoint=null;return;}const now=Date.now(),point={x:e.clientX,y:e.clientY};if(now-lastPhotoTap<360&&lastPhotoPoint&&Math.hypot(point.x-lastPhotoPoint.x,point.y-lastPhotoPoint.y)<42){setPhotoZoom(true,point.x,point.y);lastTouchZoomAt=Date.now();lastPhotoTap=0;lastPhotoPoint=null;}else{lastPhotoTap=now;lastPhotoPoint=point;}});image.addEventListener('dblclick',e=>{e.preventDefault();if(Date.now()-lastTouchZoomAt<600)return;if(!image.classList.contains('photo-zoomed'))setPhotoZoom(true,e.clientX,e.clientY);else setPhotoZoom(false);});image.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPhotoZoom(!image.classList.contains('photo-zoomed'));}});let postOpenTapTimer=null;image.addEventListener('click',()=>{if(postOpenTapTimer)clearTimeout(postOpenTapTimer);postOpenTapTimer=null;if(image.classList.contains('photo-zoomed')||article.closest('#abaroxFullPostViewer'))return;postOpenTapTimer=setTimeout(()=>{postOpenTapTimer=null;openUnifiedPostViewer(post,profile,imageUrl);},390);});mediaFrame.append(image);
     const actions=document.createElement('div');actions.className='post-actions feed-action-row';
     const like=document.createElement('button');like.type='button';like.className=`post-like-button${liked?' liked':''}`;like.innerHTML=`<svg class="post-heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg> <span>Like</span>`;like.addEventListener('click',()=>togglePostLike(post,like));
     const comment=document.createElement('button');comment.type='button';comment.className='post-comment-button';comment.innerHTML='◯ <span>Comment</span>';comment.disabled=post.comments_enabled===false;
@@ -1477,60 +1475,10 @@ const visibility=document.createElement('button');visibility.type='button';visib
 
   let exploreGridColumns = 3;
   let exploreScrollSnapshot = 0;
-  let exploreDetailOverlay = null;
-  let explorePostOpenToken = 0;
-  function applyExploreGridColumns() {
-    document.querySelectorAll('#explorePublicFeed .explore-media-grid,#hashtagExploreFeed .explore-media-grid').forEach(grid => grid.style.setProperty('--explore-columns', String(exploreGridColumns)));
-  }
-  function ensureExploreDetailOverlay() {
-    if (exploreDetailOverlay) return exploreDetailOverlay;
-    const overlay=document.createElement('div');overlay.id='explorePostDetail';overlay.className='explore-post-detail';overlay.hidden=true;
-    const panel=document.createElement('section');panel.className='explore-post-detail-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
-    const bar=document.createElement('header');bar.className='explore-post-detail-bar';const title=document.createElement('b');title.textContent='Post';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Back to Explore');
-    const content=document.createElement('div');content.className='explore-post-detail-content';bar.append(title,close);panel.append(bar,content);overlay.append(panel);document.body.append(overlay);
-    const restore=()=>{explorePostOpenToken++;overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');content.replaceChildren();const view=document.getElementById('explore');if(view)view.scrollTop=exploreScrollSnapshot;};
-    // Close the detail in-place. Going back through history could reopen an
-    // older post-detail entry, making the X appear to cycle through posts.
-    const requestClose=()=>{restore();history.replaceState({...history.state,abaroxExplorePost:false},'',location.href);};
-    close.addEventListener('click',requestClose);overlay.addEventListener('click',e=>{if(e.target===overlay)requestClose();});
-    overlay._restore=restore;overlay._requestClose=requestClose;exploreDetailOverlay=overlay;return overlay;
-  }
-  async function openExplorePost(post, profile, imageUrl) {
-    if(!post?.id||!yunexSupabase)return;
-    const token=++explorePostOpenToken;
+  function openExplorePost(post, profile, imageUrl) {
     const view=document.getElementById('explore');exploreScrollSnapshot=view?.scrollTop||0;
-    const overlay=ensureExploreDetailOverlay(),content=overlay.querySelector('.explore-post-detail-content');
-    if(overlay.hidden){history.pushState({...history.state,abaroxExplorePost:true},'',location.href);}
-    overlay.hidden=false;document.body.classList.add('abarox-post-overlay-open');
-    content.replaceChildren();const loading=document.createElement('p');loading.className='notice';loading.textContent='Post load ho rahi hai…';content.append(loading);
-    try{
-      const {data:sessionData}=await yunexSupabase.auth.getSession();if(token!==explorePostOpenToken)return;
-      const user=sessionData?.session?.user;
-      // Re-fetch the exact tapped row so a stale grid thumbnail/profile cannot
-      // leak into the detail view when posts are opened quickly one after another.
-      const [{data:selected,error:selectedError},{data:latestProfile,error:profileError}]=await Promise.all([
-        yunexSupabase.from('abarox_posts').select('*').eq('id',post.id).eq('user_id',post.user_id).maybeSingle(),
-        yunexSupabase.from('profiles').select('*').eq('id',post.user_id).maybeSingle()
-      ]);
-      if(token!==explorePostOpenToken)return;
-      if(selectedError)throw selectedError;if(profileError)throw profileError;
-      if(!selected?.image_path)throw new Error('Selected post is unavailable.');
-      const owner=!!user&&user.id===selected.user_id;
-      const [{data:likes,error:likesError},{data:mine,error:mineError},{data:stars,error:starsError}]=await Promise.all([
-        yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',selected.id),
-        user?yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',selected.id).eq('user_id',user.id):Promise.resolve({data:[],error:null}),
-        user?yunexSupabase.from('abarox_starred_posts').select('post_id').eq('post_id',selected.id).eq('user_id',user.id):Promise.resolve({data:[],error:null})
-      ]);
-      if(token!==explorePostOpenToken)return;
-      if(likesError)throw likesError;if(mineError)throw mineError;if(starsError)throw starsError;
-      const exactImageUrl=await getSignedPostPhoto(selected.image_path);
-      const musicUrl=selected.music_path?await getSignedPostPhoto(selected.music_path).catch(()=>null):null;
-      if(token!==explorePostOpenToken)return;
-      const card=createPostCard(selected,latestProfile||profile||{full_name:'ABAROX User',username:'user'},exactImageUrl,(mine||[]).length>0,(likes||[]).length,musicUrl,(stars||[]).length>0,owner);
-      content.replaceChildren(card);content.scrollTop=0;
-    }catch(e){if(token===explorePostOpenToken){content.replaceChildren();const error=document.createElement('p');error.className='notice';error.textContent='Post open nahi ho paayi: '+String(e.message||e);content.append(error);}}
+    return openUnifiedPostViewer(post,profile,imageUrl);
   }
-
   async function renderExploreGrid(container, posts, profileMap, likeCounts = new Map(), ranked = false) {
     if(ranked&&posts.length){try{const ids=posts.map(p=>p.id);const [{data:views,error:viewError},{data:shares,error:shareError}]=await Promise.all([yunexSupabase.from('abarox_post_views').select('post_id').in('post_id',ids),yunexSupabase.from('abarox_post_shares').select('post_id').in('post_id',ids)]);if(viewError)throw viewError;if(shareError)throw shareError;const viewCounts=new Map(),shareCounts=new Map();(views||[]).forEach(row=>viewCounts.set(row.post_id,(viewCounts.get(row.post_id)||0)+1));(shares||[]).forEach(row=>shareCounts.set(row.post_id,(shareCounts.get(row.post_id)||0)+1));posts=[...posts].sort((a,b)=>((likeCounts.get(b.id)||0)+(viewCounts.get(b.id)||0)+(shareCounts.get(b.id)||0))-((likeCounts.get(a.id)||0)+(viewCounts.get(a.id)||0)+(shareCounts.get(a.id)||0)));}catch(e){console.warn('Hashtag popularity ranking unavailable:',e.message);}}
     const grid=document.createElement('div');grid.className='explore-media-grid';grid.style.setProperty('--explore-columns',String(exploreGridColumns));
@@ -1686,51 +1634,46 @@ const visibility=document.createElement('button');visibility.type='button';visib
       const stat = document.querySelector('#profile .founder-stats b'); if (stat) stat.textContent = String(uniquePosts.length);
     } catch (error) { console.warn('Could not load profile posts:', error.message); }
   }
-  let profilePostViewToken = 0;
-  async function openProfilePost(post) {
-    if (!post?.id || !yunexSupabase) return;
-    const token=++profilePostViewToken;
-    let overlay=document.getElementById('profilePostViewOverlay');
+  let unifiedPostViewerToken = 0;
+  let unifiedPostViewerReturn = null;
+  async function openUnifiedPostViewer(post, profileHint=null, imageHint=null) {
+    if(!post?.id||!yunexSupabase)return;
+    const token=++unifiedPostViewerToken;
+    const sourceView=currentView||'feed';
+    const sourceEl=document.getElementById(sourceView==='explore'?'explore':sourceView==='profile'?'profile':'feed');
+    if(!unifiedPostViewerReturn)unifiedPostViewerReturn={view:sourceView,scroll:sourceEl?.scrollTop||0};
+    let overlay=document.getElementById('abaroxFullPostViewer');
     if(!overlay){
-      overlay=document.createElement('div');overlay.id='profilePostViewOverlay';overlay.className='profile-post-view-overlay';overlay.hidden=true;
-      const panel=document.createElement('section');panel.className='profile-post-view-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
-      const header=document.createElement('header');header.className='profile-post-view-header';const heading=document.createElement('b');heading.textContent='Post';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close post');close.addEventListener('click',()=>{overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');history.replaceState({...history.state,abaroxProfilePost:false},'',location.href);});
-      header.append(heading,close);
-      const feed=document.createElement('div');feed.id='profilePostViewFeed';feed.className='profile-post-view-feed';panel.append(header,feed);overlay.append(panel);document.body.append(overlay);
-      overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');history.replaceState({...history.state,abaroxProfilePost:false},'',location.href);}});
+      overlay=document.createElement('div');overlay.id='abaroxFullPostViewer';overlay.className='abarox-full-post-viewer';overlay.hidden=true;
+      const content=document.createElement('div');content.className='abarox-full-post-content';overlay.append(content);document.body.append(overlay);
     }
-    const feed=overlay.querySelector('#profilePostViewFeed');
-    if(overlay.hidden)history.pushState({...history.state,abaroxProfilePost:true},'',location.href);
-    overlay.hidden=false;document.body.classList.add('abarox-post-overlay-open');
-    feed.scrollTop=0;
-    feed.innerHTML='<p class="notice">Post load ho rahi hai…</p>';
+    const content=overlay.querySelector('.abarox-full-post-content');
+    if(overlay.hidden)history.pushState({...history.state,abaroxFullPost:true,abaroxPostReturnView:sourceView},'',location.href);
+    overlay.hidden=false;document.body.classList.add('abarox-full-post-open');
+    content.innerHTML='<p class="notice">Post load ho rahi hai…</p>';
     try{
-      const {data:session}=await yunexSupabase.auth.getSession();const viewer=session?.session?.user;
-      // Open only the tapped post. Loading the whole profile feed caused adjacent
-      // photos to remain visible around the selected post in the detail view.
+      const {data:sessionData}=await yunexSupabase.auth.getSession();const viewer=sessionData?.session?.user;
       const [{data:selected,error:selectedError},{data:profile,error:profileError}]=await Promise.all([
-        yunexSupabase.from('abarox_posts').select('*').eq('id',post.id).eq('user_id',post.user_id).maybeSingle(),
-        yunexSupabase.from('profiles').select('*').eq('id',post.user_id).maybeSingle()
+        yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,is_hidden,created_at,likes_count_visible').eq('id',post.id).eq('user_id',post.user_id).maybeSingle(),
+        profileHint?Promise.resolve({data:profileHint,error:null}):yunexSupabase.from('profiles').select('id,full_name,username,avatar_path,is_private,yunex_id').eq('id',post.user_id).maybeSingle()
       ]);
-      if(token!==profilePostViewToken)return;
-      if(selectedError)throw selectedError;if(profileError)throw profileError;
-      if(!selected?.image_path)throw new Error('Selected post is unavailable.');
-      const owner=!!viewer&&viewer.id===selected.user_id;
-      const [{data:likes,error:likesError},{data:mine,error:mineError},{data:stars,error:starsError}]=await Promise.all([
+      if(token!==unifiedPostViewerToken)return;if(selectedError)throw selectedError;if(profileError)throw profileError;if(!selected?.image_path)throw new Error('Selected post is unavailable.');
+      const [{data:likes,error:likesError},{data:mine,error:mineError}]=await Promise.all([
         yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',selected.id),
-        viewer?yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',selected.id).eq('user_id',viewer.id):Promise.resolve({data:[],error:null}),
-        viewer?yunexSupabase.from('abarox_starred_posts').select('post_id').eq('post_id',selected.id).eq('user_id',viewer.id):Promise.resolve({data:[],error:null})
+        viewer?yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',selected.id).eq('user_id',viewer.id):Promise.resolve({data:[],error:null})
       ]);
-      if(token!==profilePostViewToken)return;
-      if(likesError)throw likesError;if(mineError)throw mineError;if(starsError)throw starsError;
-      const imageUrl=await getSignedPostPhoto(selected.image_path);
+      if(token!==unifiedPostViewerToken)return;if(likesError)throw likesError;if(mineError)throw mineError;
+      const imageUrl=imageHint||await getSignedPostPhoto(selected.image_path);
       const musicUrl=selected.music_path?await getSignedPostPhoto(selected.music_path).catch(()=>null):null;
-      if(token!==profilePostViewToken)return;
-      const card=createPostCard(selected,profile||{full_name:'ABAROX User',username:'user'},imageUrl,(mine||[]).length>0,(likes||[]).length,musicUrl,(stars||[]).length>0,owner);
-      feed.replaceChildren(card);
-      feed.scrollTop=0;
-    }catch(e){if(token===profilePostViewToken)feed.innerHTML='<p class="notice">Post view load nahi ho paaya: '+String(e.message||e)+'</p>';}
+      if(token!==unifiedPostViewerToken)return;
+      let starred=false;
+      if(viewer){try{const {data}=await yunexSupabase.from('abarox_starred_posts').select('post_id').eq('post_id',selected.id).eq('user_id',viewer.id).maybeSingle();starred=!!data;}catch(_){starred=false;}}
+      const card=createPostCard(selected,profile||{full_name:'ABAROX User',username:'user'},imageUrl,(mine||[]).length>0,(likes||[]).length,musicUrl,starred,!!viewer&&viewer.id===selected.user_id);
+      content.replaceChildren(card);content.scrollTop=0;
+    }catch(error){if(token===unifiedPostViewerToken)content.innerHTML='<p class="notice">Post load nahi ho paayi: '+String(error.message||error)+'</p>';}
   }
+  function openProfilePost(post){return openUnifiedPostViewer(post);}
+
 
   async function showProfilePostVisibilityAction(post,tile){
     if(!post?.id||!yunexSupabase)return;const {data:session}=await yunexSupabase.auth.getSession();const user=session?.session?.user;
