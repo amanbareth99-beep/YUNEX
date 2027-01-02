@@ -443,7 +443,6 @@
     if(id!=='chat'){stopChatMilestoneClock();stopTypingChannel();}
     currentView = id;
     if (id !== 'chat') chatKeyboardHistoryEntry = false;
-    if (id === 'explore') { const latest=document.getElementById('explorePostFeed'); if(latest&&!latest.dataset.loaded){latest.dataset.loaded='1';loadPhotoFeed(null,'explorePostFeed');} }
     views.forEach(view => view.classList.toggle('active', view.id === id));
     document.querySelectorAll('.tab[data-view]').forEach(button => {
       button.classList.toggle('active', button.dataset.view === id);
@@ -459,6 +458,7 @@
     document.querySelectorAll('main > .view.active .back-home, main > .view.active .back-button, main > .view.active .back-btn, main > .view.active [data-action="back"]').forEach(button => button.remove());
     if (id === 'chat') { syncVisibleViewport(); const box = document.getElementById('chatMessages'); if (box) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
     else window.scrollTo(0, 0);
+    if (id === 'explore' && typeof loadPhotoFeed === 'function') loadPhotoFeed(null, 'explorePublicFeed');
   }
 
   // Track the actual visible viewport. Android keyboards may resize the
@@ -772,7 +772,7 @@
     const reactionButton = event.target.closest('[data-reaction]');
     if (reactionButton) { appendAnimatedReaction(reactionButton.dataset.reaction, reactionButton.innerText.trim(), reactionButton.querySelector('span')?.textContent || 'Reaction'); document.getElementById('reactionTray').hidden = true; return; }
     if(event.target.closest('#openPersonalChatTop')){event.preventDefault();event.stopPropagation();openPersonalChatList();return;}
-    if(event.target.closest('#openExploreTop')){event.preventDefault();event.stopPropagation();navigate('explore');loadPhotoFeed(null,'explorePostFeed');return;}
+    if(event.target.closest('#openExploreTop')){event.preventDefault();event.stopPropagation();navigate('explore');return;}
     if(event.target.closest('#openStudyHub')){event.preventDefault();event.stopPropagation();openStudyHubScreen();return;}
     const studyRole=event.target.closest('[data-study-role]');if(studyRole){const role=studyRole.dataset.studyRole;if(role!=='teacher'&&role!=='student')return;try{sessionStorage.setItem('abaroxStudyPendingRoleV1',role);}catch(_){}showStudyRoleSetup(role);return;}
     const studySetupForm=event.target.closest('#studySetupForm button[type="submit"]')?.closest('#studySetupForm');if(studySetupForm){event.preventDefault();const role=studySetupForm.dataset.role||sessionStorage.getItem('abaroxStudyPendingRoleV1')||'';const name=document.getElementById('studyUserName')?.value.trim()||'';const school=document.getElementById('studySchoolName')?.value.trim()||'';const className=document.getElementById('studyClassName')?.value.trim()||'';if(!name){alert('Please enter your name.');return;}if(role==='teacher'&&(!school||!className)){alert('Please enter School Name and Class Name.');return;}if(role!=='teacher'&&role!=='student')return;const profile={role,name,school:role==='teacher'?school:'',className:role==='teacher'?className:''};const submitButton=studySetupForm.querySelector('button[type=submit]');if(submitButton){submitButton.disabled=true;submitButton.textContent='Saving…';}try{await saveStudyProfileForAccount(profile);sessionStorage.removeItem('abaroxStudyPendingRoleV1');}catch(saveError){alert('Profile save nahi ho paya. Supabase Study Hub SQL setup check karein: '+saveError.message);return;}finally{if(submitButton){submitButton.disabled=false;submitButton.textContent='Continue';}}showStudyRoleHome(role);const title=document.getElementById('studyEmptyTitle'),copy=document.getElementById('studyEmptyText');if(title)title.textContent=role==='teacher'?className:'No class joined yet';if(copy)copy.textContent=role==='teacher'?`${school} · ${name}`:'Join a class using your teacher’s invite link.';return;}
@@ -1312,10 +1312,8 @@
   function openHashtagExplore(tag) {
     const clean = String(tag || '').replace(/^#/, '').trim().toLowerCase();
     if (!clean) return;
-    const input = document.getElementById('exploreSearch');
+    const input = document.getElementById('hashtagExploreSearch');
     if (input) input.value = '#' + clean;
-    const latest = document.getElementById('explorePostFeed'); if (latest) latest.hidden = true;
-    const latestHeading = document.getElementById('exploreFeedHeading'); if (latestHeading) latestHeading.hidden = true;
     const result = document.getElementById('hashtagExploreFeed');
     if (result) result.hidden = false;
     const heading = document.getElementById('hashtagExploreHeading');
@@ -1338,22 +1336,20 @@
     [avatar,name].forEach(el=>{el.classList.add('post-profile-link');el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label','Open '+profileTarget.full_name+' profile');el.addEventListener('click',e=>{e.stopPropagation();openSearchedProfile(profileTarget);});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSearchedProfile(profileTarget);}});});
     const more=document.createElement('button');more.type='button';more.className='post-more-button';more.textContent='⋮';more.setAttribute('aria-label','Post options');head.append(more);
     const meta=document.createElement('div');meta.className='post-caption-top';
-    const likes=document.createElement('b');likes.className='post-like-count';likes.textContent=`${likeCount.toLocaleString('en-IN')} Likes`;likes.hidden=post.likes_count_visible===false;
+    const likes=document.createElement('b');likes.className='post-like-count';likes.textContent=`${likeCount.toLocaleString('en-IN')} Likes`;
     const caption=document.createElement('p');caption.className='caption';appendCaptionWithHashtags(caption,post.caption||'');
     const moreText=document.createElement('button');moreText.type='button';moreText.className='caption-more';moreText.textContent='More';moreText.addEventListener('click',()=>{caption.classList.toggle('caption-expanded');moreText.textContent=caption.classList.contains('caption-expanded')?'Less':'More';});
-    meta.append(likes,caption,moreText);
+    if(post.likes_count_visible!==false)meta.append(likes);meta.append(caption,moreText);
     const mediaFrame=document.createElement('div');mediaFrame.className='post-media-frame';
     const image=document.createElement('img');image.className='real-post-image';image.src=imageUrl;image.alt='ABAROX photo post';image.loading='lazy';image.decoding='async';image.setAttribute('role','button');image.setAttribute('tabindex','0');image.setAttribute('aria-label','Double tap to zoom or restore photo');const setPhotoZoom=(zoomed,x,y)=>{if(zoomed){const r=image.getBoundingClientRect();image.style.setProperty('--photo-zoom-origin',`${Math.max(0,Math.min(100,((x-r.left)/r.width)*100))}% ${Math.max(0,Math.min(100,((y-r.top)/r.height)*100))}%`);}image.classList.toggle('photo-zoomed',zoomed);image.setAttribute('aria-pressed',zoomed?'true':'false');};let lastPhotoTap=0,lastPhotoPoint=null,lastTouchZoomAt=0;image.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;if(image.classList.contains('photo-zoomed')){setPhotoZoom(false);lastPhotoTap=0;lastPhotoPoint=null;return;}const now=Date.now(),point={x:e.clientX,y:e.clientY};if(now-lastPhotoTap<360&&lastPhotoPoint&&Math.hypot(point.x-lastPhotoPoint.x,point.y-lastPhotoPoint.y)<42){setPhotoZoom(true,point.x,point.y);lastTouchZoomAt=Date.now();lastPhotoTap=0;lastPhotoPoint=null;}else{lastPhotoTap=now;lastPhotoPoint=point;}});image.addEventListener('dblclick',e=>{e.preventDefault();if(Date.now()-lastTouchZoomAt<600)return;if(!image.classList.contains('photo-zoomed'))setPhotoZoom(true,e.clientX,e.clientY);else setPhotoZoom(false);});image.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPhotoZoom(!image.classList.contains('photo-zoomed'));}});mediaFrame.append(image);
     const actions=document.createElement('div');actions.className='post-actions feed-action-row';
     const like=document.createElement('button');like.type='button';like.className=`post-like-button${liked?' liked':''}`;like.innerHTML=`<svg class="post-heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg> <span>Like</span>`;like.addEventListener('click',()=>togglePostLike(post,like));
     const comment=document.createElement('button');comment.type='button';comment.className='post-comment-button';comment.innerHTML='◯ <span>Comment</span>';comment.disabled=post.comments_enabled===false;
-    const share=document.createElement('button');share.type='button';share.className='post-share-button';share.innerHTML='↗ <span>Share</span>';share.addEventListener('click',async()=>{const url=location.href.split('#')[0]+'#post-'+encodeURIComponent(post.id);try{const {data:session}=await yunexSupabase.auth.getSession();const viewer=session?.session?.user;if(viewer){for(const tag of (post.hashtags||[])){const {data:old}=await yunexSupabase.from('abarox_hashtag_interests').select('score').eq('user_id',viewer.id).eq('hashtag',tag).maybeSingle();await yunexSupabase.from('abarox_hashtag_interests').upsert({user_id:viewer.id,hashtag:tag,score:Number(old?.score||0)+2,updated_at:new Date().toISOString()},{onConflict:'user_id,hashtag'});}}if(navigator.share)await navigator.share({title:'ABAROX post',text:post.caption||'See this post on ABAROX',url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);share.querySelector('span').textContent='Copied';setTimeout(()=>share.querySelector('span').textContent='Share',1400);}else alert('Share link: '+url);}catch(e){if(e?.name!=='AbortError')console.warn('Share unavailable:',e);}});
+    const share=document.createElement('button');share.type='button';share.className='post-share-button';share.innerHTML='↗ <span>Share</span>';share.addEventListener('click',async()=>{const url=location.href.split('#')[0]+'#post-'+encodeURIComponent(post.id);try{if(navigator.share)await navigator.share({title:'ABAROX post',text:post.caption||'See this post on ABAROX',url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);share.querySelector('span').textContent='Copied';setTimeout(()=>share.querySelector('span').textContent='Share',1400);}else alert('Share link: '+url);}catch(e){if(e?.name!=='AbortError')console.warn('Share unavailable:',e);}});
     const star=document.createElement('button');star.type='button';star.className='post-star-button'+(starred?' starred':'');star.textContent=starred?'★':'☆';star.setAttribute('aria-label','Star post');star.addEventListener('click',async()=>{const {data}=await yunexSupabase.auth.getSession();const user=data?.session?.user;if(!user){showPostMessage('Star karne ke liye login karein.',true);return;}star.disabled=true;try{const {data:old,error:findErr}=await yunexSupabase.from('abarox_starred_posts').select('post_id').eq('user_id',user.id).eq('post_id',post.id).maybeSingle();if(findErr)throw findErr;if(old){const {error}=await yunexSupabase.from('abarox_starred_posts').delete().eq('user_id',user.id).eq('post_id',post.id);if(error)throw error;star.textContent='☆';star.classList.remove('starred');}else{const {error}=await yunexSupabase.from('abarox_starred_posts').insert({user_id:user.id,post_id:post.id});if(error)throw error;star.textContent='★';star.classList.add('starred');}}catch(e){alert('Star save nahi hua. Pehle ABAROX Home Feed SQL setup run karein. '+e.message);}finally{star.disabled=false;}});
     actions.append(like,comment,share,star);article.append(head,mediaFrame,actions,meta);
     const menu=document.createElement('div');menu.className='post-report-menu';menu.hidden=true;
     const report=document.createElement('button');report.type='button';report.textContent='Report Post';report.addEventListener('click',async()=>{menu.hidden=true;const reasons=['Spam or misleading','Harassment or bullying','Hate or abusive content','Nudity or sexual content','Violence or dangerous content','Copyright or intellectual property','Other'];const choice=prompt('Report reason:\n'+reasons.map((x,i)=>`${i+1}. ${x}`).join('\n')+'\n\nNumber select karein (1-7):','1');if(choice===null)return;const reason=reasons[Number(choice)-1];if(!reason){alert('Valid report reason select karein.');return;}const {data}=await yunexSupabase.auth.getSession();const user=data?.session?.user;if(!user){alert('Report karne ke liye login karein.');return;}const {error}=await yunexSupabase.from('abarox_post_reports').insert({post_id:post.id,reporter_id:user.id,reported_user_id:post.user_id,reason});if(error)alert('Report submit nahi hui. Home Feed SQL setup run karein. '+error.message);else alert('Report ABAROX Admin ko bhej di gayi hai.');});menu.append(report);
-    if(!isOwner){const notInterested=document.createElement('button');notInterested.type='button';notInterested.textContent='Not Interested';notInterested.addEventListener('click',async()=>{menu.hidden=true;const {data:session}=await yunexSupabase.auth.getSession();const viewer=session?.session?.user;if(!viewer){alert('Login karein.');return;}try{const {error}=await yunexSupabase.from('abarox_post_not_interested').upsert({user_id:viewer.id,post_id:post.id,hashtags:post.hashtags||[]},{onConflict:'user_id,post_id'});if(error)throw error;article.remove();showPostMessage('Yeh post aapke feed se hata di gayi.');}catch(e){alert('Not Interested save nahi hua. Pehle ABAROX feed migration SQL run karein. '+e.message);}});menu.append(notInterested);}
-    if(isOwner){const edit=document.createElement('button');edit.type='button';edit.textContent='Edit Post';edit.addEventListener('click',async()=>{menu.hidden=true;const {data:session}=await yunexSupabase.auth.getSession();const owner=session?.session?.user;if(!owner||owner.id!==post.user_id){alert('Sirf post owner edit kar sakta hai.');return;}const nextCaption=prompt('Caption aur hashtags edit karein:',post.caption||'');if(nextCaption===null)return;const comments=confirm('Comments ON rakhne hain? OK = ON, Cancel = OFF');const likesVisible=confirm('Like count ON rakhna hai? OK = ON, Cancel = OFF');try{const {data:updated,error}=await yunexSupabase.from('abarox_posts').update({caption:nextCaption,hashtags:extractPostHashtags(nextCaption),comments_enabled:comments,likes_count_visible:likesVisible}).eq('id',post.id).eq('user_id',owner.id).select('id').maybeSingle();if(error)throw error;if(!updated)throw new Error('Owner update policy ne allow nahi kiya.');post.caption=nextCaption;post.hashtags=extractPostHashtags(nextCaption);post.comments_enabled=comments;post.likes_count_visible=likesVisible;showPostMessage('Post update ho gayi.');if(article.closest('#profilePostViewFeed')) await openProfilePost(post); else await loadPhotoFeed(null,article.closest('#explorePostFeed')?'explorePostFeed':'realPostFeed');}catch(e){alert('Edit Post save nahi hua: '+e.message+' — likes_count_visible column ke liye migration run karein.');}});menu.append(edit);}
     if(isOwner){const visibility=document.createElement('button');visibility.type='button';visibility.className='post-visibility-action';visibility.textContent=post.is_hidden?'Unhide Post':'Hide Post';visibility.addEventListener('click',async()=>{menu.hidden=true;try{const {data:session}=await yunexSupabase.auth.getSession();const owner=session?.session?.user;if(!owner||owner.id!==post.user_id)throw new Error('Sirf post owner visibility badal sakta hai.');const {data:updated,error}=await yunexSupabase.from('abarox_posts').update({is_hidden:!post.is_hidden}).eq('id',post.id).eq('user_id',owner.id).select('id,is_hidden').maybeSingle();if(error)throw error;if(!updated)throw new Error('Supabase update policy ne request allow nahi ki.');post.is_hidden=!!updated.is_hidden;article.classList.toggle('post-is-hidden',post.is_hidden);visibility.textContent=post.is_hidden?'Unhide Post':'Hide Post';let mark=article.querySelector('.post-hidden-indicator');if(post.is_hidden&&!mark){mark=document.createElement('span');mark.className='post-hidden-indicator';mark.textContent='🔒 Hidden';head.append(mark);}else if(!post.is_hidden)mark?.remove();if(currentProfileAuthUser?.id===owner.id)await loadCurrentUserPhotoPosts(owner);showPostMessage(post.is_hidden?'Post hide ho gayi.':'Post unhide ho gayi.');}catch(e){alert('Post visibility update nahi hui: '+(e.message||e));}});menu.append(visibility);const del=document.createElement('button');del.type='button';del.className='post-delete-action';del.textContent='Delete Post';del.addEventListener('click',async()=>{menu.hidden=true;if(!confirm('Kya aap is post ko permanently delete karna chahte hain?'))return;del.disabled=true;del.textContent='Deleting…';try{const {data:current}=await yunexSupabase.auth.getSession();const owner=current?.session?.user;if(!owner||owner.id!==post.user_id)throw new Error('Sirf post owner apni post delete kar sakta hai.');const {data:deleted,error}=await yunexSupabase.from('abarox_posts').delete().eq('id',post.id).eq('user_id',owner.id).select('id').maybeSingle();if(error)throw error;if(!deleted)throw new Error('Post delete permission nahi mili. Supabase owner-delete SQL policy check karein.');article.remove();const paths=[post.image_path,post.original_image_path,post.music_path].filter(Boolean);if(paths.length){const {error:storageError}=await yunexSupabase.storage.from(POST_BUCKET).remove([...new Set(paths)]);if(storageError)console.warn('Post deleted but media cleanup failed:',storageError.message);}showPostMessage('Post successfully delete ho gayi.');}catch(error){alert('Post delete nahi hui: '+(error.message||error));del.disabled=false;del.textContent='Delete Post';}});menu.append(del);}
     if(isOwner&&post.is_hidden){const hiddenMark=document.createElement('span');hiddenMark.className='post-hidden-indicator';hiddenMark.textContent='🔒 Hidden';head.append(hiddenMark);article.classList.add('post-is-hidden');}
     head.append(menu);more.addEventListener('click',e=>{e.stopPropagation();document.querySelectorAll('.post-report-menu').forEach(x=>{if(x!==menu)x.hidden=true;});menu.hidden=!menu.hidden;});document.addEventListener('click',e=>{if(!head.contains(e.target))menu.hidden=true;});
@@ -1475,12 +1471,6 @@
         yunexSupabase.from('abarox_hashtag_interests').select('hashtag,score').eq('user_id', user.id),
         yunexSupabase.from('abarox_starred_posts').select('post_id').eq('user_id', user.id).in('post_id', postIds)
       ]);
-      const {data:notInterestedRows,error:notInterestedError}=await yunexSupabase.from('abarox_post_not_interested').select('post_id,hashtags').eq('user_id',user.id);
-      if(notInterestedError && notInterestedError.code!=='42P01') throw notInterestedError;
-      const dismissedIds=new Set((notInterestedRows||[]).map(r=>r.post_id));
-      const dismissedTags=new Set((notInterestedRows||[]).flatMap(r=>r.hashtags||[]).map(t=>String(t).toLowerCase()));
-      const filteredPosts=targetId==='realPostFeed'?uniqueVisiblePosts.filter(p=>!dismissedIds.has(p.id)&&!(p.hashtags||[]).some(t=>dismissedTags.has(String(t).toLowerCase()))):uniqueVisiblePosts;
-      uniqueVisiblePosts.splice(0,uniqueVisiblePosts.length,...filteredPosts);
       const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
       const counts = new Map(); (likes || []).forEach(row => counts.set(row.post_id, (counts.get(row.post_id) || 0) + 1));
       const mine = new Set((myLikes || []).map(row => row.post_id));
@@ -1488,7 +1478,7 @@
       const interestMap = new Map((interests || []).map(item => [String(item.hashtag).toLowerCase(), Number(item.score) || 0]));
       // Mix personalized hashtag matches with newest posts; freshness remains the default order.
       let orderedPosts = uniqueVisiblePosts;
-      if (!hashtag && targetId === 'realPostFeed' && interestMap.size) {
+      if (!hashtag && interestMap.size) {
         const ranked = uniqueVisiblePosts.map((post, index) => ({ post, index, score: (post.hashtags || []).reduce((sum, tag) => sum + (interestMap.get(String(tag).toLowerCase()) || 0), 0) }))
           .filter(item => item.score > 0 && item.post.user_id !== user.id && !mine.has(item.post.id)).sort((a,b) => b.score - a.score || a.index - b.index);
         const recommendations = []; const seenCreators = new Set();
@@ -1503,19 +1493,20 @@
           if (!recommendations.length && li < latest.length) orderedPosts.push(latest[li++]);
         }
       }
-      if (hashtag) {
-        const idsForRank = orderedPosts.map(p=>p.id);
-        const [{data:viewsRank},{data:likesRank}] = await Promise.all([
-          yunexSupabase.from('abarox_post_views').select('post_id').in('post_id',idsForRank),
-          yunexSupabase.from('abarox_post_likes').select('post_id').in('post_id',idsForRank)
-        ]);
-        const popularity = new Map();
-        (viewsRank||[]).forEach(r=>popularity.set(r.post_id,(popularity.get(r.post_id)||0)+3));
-        (likesRank||[]).forEach(r=>popularity.set(r.post_id,(popularity.get(r.post_id)||0)+2));
-        orderedPosts = [...orderedPosts].sort((a,b)=>(popularity.get(b.id)||0)-(popularity.get(a.id)||0)||new Date(b.created_at)-new Date(a.created_at));
-      }
-      const cards = await Promise.all(orderedPosts.map(async post => ({ post, url: await getSignedPostPhoto(post.image_path), musicUrl: post.music_path ? await getSignedPostPhoto(post.music_path).catch(()=>null) : null })));
-      container.replaceChildren(...cards.map(({post,url,musicUrl}) => createPostCard(post, profileMap.get(post.user_id), url, mine.has(post.id), counts.get(post.id) || 0, musicUrl, myStarSet.has(post.id), post.user_id===user.id)));
+      // Resolve media independently so one failed signed URL cannot blank the whole feed.
+      const cards = await Promise.all(orderedPosts.map(async post => {
+        let url = null, musicUrl = null, mediaError = null;
+        try { url = await getSignedPostPhoto(post.image_path); } catch (error) { mediaError = error; console.warn('ABAROX post image URL failed', { postId: post.id, code: error?.code, message: error?.message }); }
+        if (post.music_path) { try { musicUrl = await getSignedPostPhoto(post.music_path); } catch (error) { console.warn('ABAROX post music URL failed', { postId: post.id, message: error?.message }); } }
+        return { post, url, musicUrl, mediaError };
+      }));
+      const renderedCards = cards.map(({post,url,musicUrl,mediaError}) => {
+        if (url) return createPostCard(post, profileMap.get(post.user_id), url, mine.has(post.id), counts.get(post.id) || 0, musicUrl, myStarSet.has(post.id), post.user_id===user.id);
+        const failed = document.createElement('article'); failed.className='post panel real-post-card post-media-unavailable'; failed.dataset.postId=post.id;
+        const label=document.createElement('p'); label.textContent='This photo is temporarily unavailable.';
+        const detail=document.createElement('small'); detail.textContent=mediaError?.message || 'Storage permission or signed URL failed.'; failed.append(label,detail); return failed;
+      });
+      container.replaceChildren(...renderedCards);
       observePostViews(container, user.id);
       const status = document.getElementById('feedStatus'); if (status && targetId === 'realPostFeed') status.textContent = hashtag ? `#${hashtag}` : '● LATEST + FOR YOU';
     } catch (error) {
@@ -1528,23 +1519,9 @@
     const box=document.getElementById('hashtagSuggestions');if(!box||!yunexSupabase)return;
     try{const {data}=await yunexSupabase.from('abarox_posts').select('hashtags,is_hidden').order('created_at',{ascending:false}).limit(40);const counts=new Map();(data||[]).filter(row=>row.is_hidden!==true).forEach(row=>(row.hashtags||[]).forEach(tag=>counts.set(tag,(counts.get(tag)||0)+1)));const tags=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6);box.replaceChildren();if(!tags.length)return;const label=document.createElement('small');label.textContent='Suggested hashtags';box.append(label);tags.forEach(([tag])=>{const b=document.createElement('button');b.type='button';b.textContent='#'+tag;b.addEventListener('click',()=>{const input=document.getElementById('captionInput');if(!input)return;const start=input.selectionStart,end=input.selectionEnd;const before=input.value.slice(0,start),after=input.value.slice(end);input.value=before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' '+after;input.focus();input.selectionStart=input.selectionEnd=(before+(before&&!/\s$/.test(before)?' ':'')+'#'+tag+' ').length;});box.append(b);});}catch(e){console.warn('Hashtag suggestions unavailable:',e.message);}
   }
-  const captionBox = document.getElementById('captionInput');
-  captionBox?.addEventListener('input', async () => {
-    const box=document.getElementById('hashtagSuggestions'); if(!box)return;
-    const before=captionBox.value.slice(0,captionBox.selectionStart||captionBox.value.length);
-    const match=before.match(/#([\p{L}\p{N}_]*)$/u);
-    if(!match){refreshHashtagSuggestions();return;}
-    const prefix=match[1].toLowerCase();
-    try {
-      const {data}=await yunexSupabase.from('abarox_posts').select('hashtags').order('created_at',{ascending:false}).limit(100);
-      const tags=new Set();(data||[]).forEach(row=>(row.hashtags||[]).forEach(t=>tags.add(String(t).toLowerCase())));
-      ['Founder','Feed','Favorite','ABAROX','Goa','Travel','Nature','Photography','Friends','Creator'].forEach(t=>tags.add(t.toLowerCase()));
-      const choices=[...tags].filter(t=>t.startsWith(prefix)).slice(0,8);box.replaceChildren();
-      choices.forEach(tag=>{const b=document.createElement('button');b.type='button';b.textContent='#'+tag;b.addEventListener('click',()=>{const start=captionBox.selectionStart,end=captionBox.selectionEnd;const left=captionBox.value.slice(0,start).replace(/#[\p{L}\p{N}_]*$/u,'');const right=captionBox.value.slice(end);captionBox.value=left+'#'+tag+' '+right;captionBox.focus();captionBox.selectionStart=captionBox.selectionEnd=(left+'#'+tag+' ').length;box.replaceChildren();});box.append(b);});
-    }catch(e){console.warn('Hashtag autocomplete unavailable:',e.message);}
-  });
-  captionBox?.addEventListener('focus',refreshHashtagSuggestions);
-  // Explore uses one search field for profiles and hashtags.
+  document.getElementById('captionInput')?.addEventListener('focus',refreshHashtagSuggestions);
+  document.getElementById('hashtagExploreButton')?.addEventListener('click',()=>{const input=document.getElementById('hashtagExploreSearch');const tag=(input?.value||'').trim().replace(/^#/,'').toLowerCase();if(!tag)return alert('Hashtag type karein.');openHashtagExplore(tag);});
+  document.getElementById('hashtagExploreSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('hashtagExploreButton')?.click();}});
 
   let currentProfilePostsLoadToken = 0;
   async function loadCurrentUserPhotoPosts(user) {
@@ -1591,7 +1568,7 @@
     const feed=overlay.querySelector('#profilePostViewFeed');overlay.hidden=false;feed.innerHTML='<p class="notice">Posts load ho rahi hain…</p>';
     try{
       const {data:session}=await yunexSupabase.auth.getSession();const viewer=session?.session?.user;
-      const {data:rows,error}=await yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,likes_count_visible,is_hidden,created_at').eq('user_id',post.user_id).order('created_at',{ascending:false}).limit(100);
+      const {data:rows,error}=await yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,is_hidden,created_at').eq('user_id',post.user_id).order('created_at',{ascending:false}).limit(100);
       if(error)throw error;if(token!==profilePostViewToken)return;
       const unique=[...new Map((rows||[]).filter(p=>p?.id&&p?.image_path).map(p=>[String(p.id),p])).values()];
       const owner=!!viewer&&viewer.id===post.user_id;
@@ -2291,16 +2268,11 @@
   if (exploreSearch && exploreResults) exploreSearch.addEventListener('input', () => {
     clearTimeout(exploreSearchTimer);
     const rawTerm = exploreSearch.value.trim();
-    const term = rawTerm.replace(/^@/, '');
-    if (rawTerm.startsWith('#')) { exploreResults.textContent='Hashtag results ke liye Enter dabayein.'; return; }
-    const latestPosts = document.getElementById('explorePostFeed'); if (latestPosts) latestPosts.hidden = false;
-    const latestHeading = document.getElementById('exploreFeedHeading'); if (latestHeading) latestHeading.hidden = false;
-    const tagFeed = document.getElementById('hashtagExploreFeed'); if (tagFeed) tagFeed.hidden = true;
-    const tagHeading = document.getElementById('hashtagExploreHeading'); if (tagHeading) tagHeading.hidden = true;
-    if (term.length < 2) {
-      exploreResults.textContent = 'Username ya ABAROX ID se search karein (kam se kam 2 characters).';
-      return;
+    if (/^#[\p{L}\p{N}_]{2,40}$/u.test(rawTerm)) {
+      exploreResults.replaceChildren(); openHashtagExplore(rawTerm.slice(1)); return;
     }
+    const term = rawTerm.replace(/^@/, '');
+    if (term.length < 2) { exploreResults.replaceChildren(); return; }
     exploreResults.textContent = 'Searching…';
     exploreSearchTimer = setTimeout(async () => {
       if (!yunexSupabase) { exploreResults.textContent = 'Search service is unavailable.'; return; }
@@ -2324,7 +2296,6 @@
           id.textContent = profile.abarox_id || '';
           const counts = document.createElement('small');
           counts.textContent = `0 posts · ${profile.follower_count || 0} followers · ${profile.following_count || 0} following`;
-          if(profile.profile_id===FOUNDER_AUTH_ID){const crown=document.createElement('span');crown.className='post-founder-crown';crown.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 12H5L3 7z"/><path d="M6 21h12"/></svg>';crown.title='ABAROX Founder';name.append(crown);}
           item.append(name, username, counts);
           if (profile.abarox_id) item.append(id);
           item.addEventListener('click', () => openSearchedProfile(profile));
@@ -2336,8 +2307,6 @@
       }
     }, 350);
   });
-
-  exploreSearch?.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^#[\p{L}\p{N}_]{2,40}$/u.test(exploreSearch.value.trim())){e.preventDefault();openHashtagExplore(exploreSearch.value.trim().slice(1));}});
 
   function appendAnimatedReaction(kind, label, art) {
     const box = document.createElement('div'); box.className = 'chat-bubble sent yunex-reaction reaction-' + kind;
@@ -2813,7 +2782,7 @@
       const ids=[...new Set((links||[]).map(x=>x[key]).filter(Boolean))];if(!ids.length){list.textContent=kind==='followers'?'No followers yet.':'Not following anyone yet.';return;}
       const {data:profiles,error:profileErr}=await yunexSupabase.from('profiles').select('id,full_name,username,avatar_path,yunex_id,is_private').in('id',ids);if(profileErr)throw profileErr;
       const ordered=ids.map(id=>(profiles||[]).find(p=>p.id===id)).filter(Boolean);if(!ordered.length){list.textContent='Profiles available nahi hain.';return;}
-      const rows=await Promise.all(ordered.map(async p=>{const row=document.createElement('button');row.type='button';row.className='profile-follow-row';const avatar=document.createElement('span');avatar.className='profile-follow-avatar';avatar.textContent=(p.full_name||p.username||'A').slice(0,1).toUpperCase();if(p.avatar_path){try{const {data}=await yunexSupabase.storage.from('avatars').createSignedUrl(p.avatar_path,3600);if(data?.signedUrl){avatar.style.backgroundImage=`url("${data.signedUrl}")`;avatar.textContent='';}}catch(_){}}const copy=document.createElement('span');copy.className='profile-follow-copy';const name=document.createElement('b');name.textContent=p.full_name||p.username||'ABAROX User';const handle=document.createElement('small');handle.textContent='@'+(p.username||'user');if(p.id===FOUNDER_AUTH_ID){const crown=document.createElement('span');crown.className='post-founder-crown';crown.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 12H5L3 7z"/><path d="M6 21h12"/></svg>';crown.title='ABAROX Founder';name.append(crown);}copy.append(name,handle);row.append(avatar,copy);row.addEventListener('click',()=>{overlay.hidden=true;openSearchedProfile({profile_id:p.id,full_name:p.full_name||'ABAROX User',username:p.username||'user',avatar_path:p.avatar_path||'',is_private:!!p.is_private,abarox_id:p.is_private?'':(p.yunex_id||'')});});return row;}));list.replaceChildren(...rows);
+      const rows=await Promise.all(ordered.map(async p=>{const row=document.createElement('button');row.type='button';row.className='profile-follow-row';const avatar=document.createElement('span');avatar.className='profile-follow-avatar';avatar.textContent=(p.full_name||p.username||'A').slice(0,1).toUpperCase();if(p.avatar_path){try{const {data}=await yunexSupabase.storage.from('avatars').createSignedUrl(p.avatar_path,3600);if(data?.signedUrl){avatar.style.backgroundImage=`url("${data.signedUrl}")`;avatar.textContent='';}}catch(_){}}const copy=document.createElement('span');copy.className='profile-follow-copy';const name=document.createElement('b');name.textContent=p.full_name||p.username||'ABAROX User';const handle=document.createElement('small');handle.textContent='@'+(p.username||'user');copy.append(name,handle);row.append(avatar,copy);row.addEventListener('click',()=>{overlay.hidden=true;openSearchedProfile({profile_id:p.id,full_name:p.full_name||'ABAROX User',username:p.username||'user',avatar_path:p.avatar_path||'',is_private:!!p.is_private,abarox_id:p.is_private?'':(p.yunex_id||'')});});return row;}));list.replaceChildren(...rows);
     }catch(e){list.textContent='List load nahi hui: '+e.message;}
   }
 
