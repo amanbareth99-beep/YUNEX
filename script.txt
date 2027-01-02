@@ -224,7 +224,7 @@
     const deadline=Date.parse(message.deleted_at)+300000;
     if(message.sender_id!==viewerId||!Number.isFinite(deadline)||Date.now()>=deadline)return;
     const undo=document.createElement('button');undo.type='button';undo.className='chat-undo-delete';body.append(' ',undo);
-    const tick=()=>{const seconds=Math.ceil((deadline-Date.now())/1000);if(seconds<=0){undo.remove();return;}undo.textContent='Undo ('+seconds+'s)';bubble._undoTimer=setTimeout(tick,250);};tick();
+    undo.textContent='Undo';bubble._undoTimer=setTimeout(()=>{undo.remove();bubble._undoTimer=null;},Math.max(0,deadline-Date.now()));
     undo.onclick=async e=>{e.stopPropagation();undo.disabled=true;try{
       const {data,error}=await yunexSupabase.rpc('abarox_undo_own_chat_message',{p_message:message.id});
       if(error)throw error;if(!data)throw new Error('Undo time expired');
@@ -834,7 +834,7 @@
 
   // Android/browser Back: go to the previous YUNEX screen, not out of the site.
   window.addEventListener('popstate', event => {
-    const profilePostOverlay=document.getElementById('profilePostViewOverlay');if(profilePostOverlay&&!profilePostOverlay.hidden){profilePostOverlay.hidden=true;return;}
+    const profilePostOverlay=document.getElementById('profilePostViewOverlay');if(profilePostOverlay&&!profilePostOverlay.hidden){profilePostOverlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');return;}
     if(exploreDetailOverlay&&!exploreDetailOverlay.hidden){exploreDetailOverlay._restore?.();return;}
     const detailsStep=document.getElementById('postDetailsStep'),photoStep=document.getElementById('photoCreateStep'),photoStudio=document.getElementById('photoEditor');
     if(detailsStep&&!detailsStep.hidden){detailsStep.hidden=true;if(photoStep)photoStep.hidden=false;if(photoStudio)photoStudio.hidden=false;history.replaceState({...event.state,abaroxPhotoDetails:false,abaroxPhotoStudio:true},'',location.href);return;}
@@ -1484,7 +1484,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
     const panel=document.createElement('section');panel.className='explore-post-detail-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     const bar=document.createElement('header');bar.className='explore-post-detail-bar';const title=document.createElement('b');title.textContent='Post';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Back to Explore');
     const content=document.createElement('div');content.className='explore-post-detail-content';bar.append(title,close);panel.append(bar,content);overlay.append(panel);document.body.append(overlay);
-    const restore=()=>{overlay.hidden=true;content.replaceChildren();const view=document.getElementById('explore');if(view)view.scrollTop=exploreScrollSnapshot;};
+    const restore=()=>{overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');content.replaceChildren();const view=document.getElementById('explore');if(view)view.scrollTop=exploreScrollSnapshot;};
     const requestClose=()=>{if(history.state?.abaroxExplorePost){history.back();return;}restore();};
     close.addEventListener('click',requestClose);overlay.addEventListener('click',e=>{if(e.target===overlay)requestClose();});
     overlay._restore=restore;overlay._requestClose=requestClose;exploreDetailOverlay=overlay;return overlay;
@@ -1494,7 +1494,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
     const view=document.getElementById('explore');exploreScrollSnapshot=view?.scrollTop||0;
     const overlay=ensureExploreDetailOverlay(),content=overlay.querySelector('.explore-post-detail-content');
     if(overlay.hidden){history.pushState({...history.state,abaroxExplorePost:true},'',location.href);}
-    overlay.hidden=false;content.innerHTML='<p class="notice">Post load ho rahi hai…</p>';
+    overlay.hidden=false;document.body.classList.add('abarox-post-overlay-open');content.innerHTML='<p class="notice">Post load ho rahi hai…</p>';
     try{
       const {data:sessionData}=await yunexSupabase.auth.getSession();const user=sessionData?.session?.user;
       const [{data:likes,error:likesError},{data:mine,error:mineError},{data:stars,error:starsError}] = await Promise.all([
@@ -1671,11 +1671,11 @@ const visibility=document.createElement('button');visibility.type='button';visib
     if(!overlay){
       overlay=document.createElement('div');overlay.id='profilePostViewOverlay';overlay.className='profile-post-view-overlay';overlay.hidden=true;
       const panel=document.createElement('section');panel.className='profile-post-view-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
-      const header=document.createElement('header');header.className='profile-post-view-header';const heading=document.createElement('b');heading.textContent='Posts';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close posts');close.addEventListener('click',()=>{if(history.state?.abaroxProfilePost)history.back();else overlay.hidden=true;});header.append(heading,close);
+      const header=document.createElement('header');header.className='profile-post-view-header';const heading=document.createElement('b');heading.textContent='Posts';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close posts');close.addEventListener('click',()=>{if(history.state?.abaroxProfilePost)history.back();else{overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');}});header.append(heading,close);
       const feed=document.createElement('div');feed.id='profilePostViewFeed';feed.className='profile-post-view-feed';panel.append(header,feed);overlay.append(panel);document.body.append(overlay);
-      overlay.addEventListener('click',e=>{if(e.target===overlay){if(history.state?.abaroxProfilePost)history.back();else overlay.hidden=true;}});
+      overlay.addEventListener('click',e=>{if(e.target===overlay){if(history.state?.abaroxProfilePost)history.back();else{overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');}}});
     }
-    const feed=overlay.querySelector('#profilePostViewFeed');if(overlay.hidden)history.pushState({...history.state,abaroxProfilePost:true},'',location.href);overlay.hidden=false;feed.innerHTML='<p class="notice">Posts load ho rahi hain…</p>';
+    const feed=overlay.querySelector('#profilePostViewFeed');if(overlay.hidden)history.pushState({...history.state,abaroxProfilePost:true},'',location.href);overlay.hidden=false;document.body.classList.add('abarox-post-overlay-open');feed.innerHTML='<p class="notice">Posts load ho rahi hain…</p>';
     try{
       const {data:session}=await yunexSupabase.auth.getSession();const viewer=session?.session?.user;
       const {data:rows,error}=await yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,is_hidden,created_at').eq('user_id',post.user_id).order('created_at',{ascending:false}).limit(100);
@@ -2394,6 +2394,13 @@ const visibility=document.createElement('button');visibility.type='button';visib
           exploreResults.textContent = 'Koi matching ABAROX profile nahi mila.';
           return;
         }
+        const profileIds=[...new Set(data.map(p=>p.profile_id||p.id).filter(Boolean))];
+        const postCountByUser=new Map();
+        if(profileIds.length){
+          const {data:postRows,error:postCountError}=await yunexSupabase.from('abarox_posts').select('user_id').in('user_id',profileIds);
+          if(postCountError)console.warn('Explore profile post counts unavailable:',postCountError.message);
+          (postRows||[]).forEach(row=>postCountByUser.set(row.user_id,(postCountByUser.get(row.user_id)||0)+1));
+        }
         data.forEach(profile => {
           const item = document.createElement('button');
           item.type = 'button';
@@ -2406,7 +2413,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
           const id = document.createElement('small');
           id.textContent = profile.abarox_id || '';
           const counts = document.createElement('small');
-          counts.textContent = `0 posts · ${profile.follower_count || 0} followers · ${profile.following_count || 0} following`;
+          counts.textContent = `${postCountByUser.get(profile.profile_id||profile.id)||0} posts · ${profile.follower_count || 0} followers · ${profile.following_count || 0} following`;
           item.append(name, username, counts);
           if (profile.abarox_id) item.append(id);
           item.addEventListener('click', () => openSearchedProfile(profile));
@@ -3333,7 +3340,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
     if(bubble.classList.contains('sent')&&!bubble.firstElementChild?.querySelector('.chat-undo-delete')&&bubble.firstElementChild?.textContent!=='This message was deleted')add('Delete for everyone',async()=>{if(!confirm('Delete this message for everyone?'))return;try{const {data,error}=await yunexSupabase.rpc('abarox_delete_own_chat_message_undoable',{p_message:id});if(error)throw error;if(!data)throw new Error('Message unavailable');paintChatMessageBody(bubble,data,viewer);chatListCache.delete(viewer);close();}catch(e){alert('Delete nahi hua: '+(e.message||e));}});
     add('Cancel',close);dialog.addEventListener('close',()=>dialog.remove());document.body.appendChild(dialog);dialog.showModal();
   }
-  document.addEventListener('pointerdown',e=>{const bubble=e.target.closest('#chatMessages .chat-bubble[data-message-id]:not(.hug-request-card)');if(!bubble||e.target.closest('.chat-undo-delete')||e.button!==0)return;cancelMsgPress();msgPressStart={x:e.clientX,y:e.clientY};msgPressTimer=setTimeout(()=>{msgPressSuppress=Date.now()+1200;cancelMsgPress();openMessageActions(bubble);},2000);});
+  document.addEventListener('pointerdown',e=>{const bubble=e.target.closest('#chatMessages .chat-bubble[data-message-id]:not(.hug-request-card)');if(!bubble||e.target.closest('.chat-undo-delete')||e.button!==0)return;cancelMsgPress();msgPressStart={x:e.clientX,y:e.clientY};msgPressTimer=setTimeout(()=>{msgPressSuppress=Date.now()+1200;cancelMsgPress();openMessageActions(bubble);},1000);});
   document.addEventListener('pointermove',e=>{if(msgPressStart&&Math.hypot(e.clientX-msgPressStart.x,e.clientY-msgPressStart.y)>12)cancelMsgPress();});
   document.addEventListener('pointerup',cancelMsgPress);document.addEventListener('pointercancel',cancelMsgPress);
   document.addEventListener('contextmenu',e=>{if(e.target.closest('#chatMessages .chat-bubble[data-message-id]'))e.preventDefault();});

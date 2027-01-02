@@ -2000,3 +2000,37 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 .real-post-card .post-founder-crown{width:25px!important;height:20px!important;display:inline-flex!important;vertical-align:-3px!important;margin-left:5px!important;}
 .real-post-card .post-founder-crown svg{width:100%!important;height:100%!important;}
 .abarox-message-actions{box-shadow:0 18px 55px #0008;}
+
+/* ABAROX selected-post overlays: fully opaque, isolated from every screen beneath. */
+body.abarox-post-overlay-open{overflow:hidden!important;overscroll-behavior:none!important;}
+body.abarox-post-overlay-open>main,
+body.abarox-post-overlay-open>.topbar,
+body.abarox-post-overlay-open>.tabs{display:none!important;}
+body.abarox-post-overlay-open>.explore-post-detail,
+body.abarox-post-overlay-open>.profile-post-view-overlay{display:flex!important;position:fixed!important;inset:0!important;z-index:2147483000!important;opacity:1!important;visibility:visible!important;background:#07101d!important;backdrop-filter:none!important;}
+.explore-post-detail[hidden],.profile-post-view-overlay[hidden]{display:none!important;}
+.explore-post-detail-panel,.profile-post-view-panel{background:#07101d!important;opacity:1!important;isolation:isolate!important;}
+.explore-post-detail-content,.profile-post-view-feed{background:#07101d!important;opacity:1!important;}
+.explore-post-detail-content .real-post-card,.profile-post-view-feed .real-post-card{background:#101b2a!important;opacity:1!important;}
+.explore-post-detail-content .post-media-frame,.profile-post-view-feed .post-media-frame{background:#050a12!important;}
+.explore-post-detail-content .post-media-frame .real-post-image,.profile-post-view-feed .post-media-frame .real-post-image{display:block!important;opacity:1!important;object-fit:contain!important;}
+
+/* Founder name: simple, readable gold in both themes (no metallic gradient or glow). */
+.abarox-founder-name,#founderName.abarox-founder-name,#demoName.abarox-founder-name{
+  color:#c79a36!important;background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;
+  -webkit-text-fill-color:currentColor!important;text-shadow:none!important;filter:none!important;
+  font-weight:650!important;letter-spacing:0!important;
+}
+body[data-theme="light"] .abarox-founder-name{color:#9a6d13!important;}
+body[data-theme="dark"] .abarox-founder-name{color:#e0b84f!important;}
+
+/* Restrained realistic Founder crown: clean silhouette, soft highlight, no heavy glow. */
+.founder-crown-badge{gap:4px!important;color:#c79a36!important;letter-spacing:.25px!important;font-weight:700!important;}
+.founder-crown-badge .founder-badge-crown{width:16px!important;height:12px!important;flex:0 0 16px!important;color:#c99a36!important;filter:drop-shadow(0 1px 1px #0005)!important;}
+.post-founder-crown{width:17px!important;height:15px!important;margin-left:4px!important;vertical-align:-2px!important;filter:none!important;}
+.post-founder-crown svg{width:17px!important;height:14px!important;filter:drop-shadow(0 1px 1px #0005)!important;}
+.post-founder-crown svg path{stroke-width:.7!important;}
+.profile-follow-copy b .post-founder-crown{width:16px!important;height:14px!important;}
+
+/* Explore search result counts stay on one readable, compact line. */
+.explore-result-item small{display:block!important;line-height:1.4!important;white-space:normal!important;}
