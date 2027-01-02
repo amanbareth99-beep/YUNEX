@@ -1960,3 +1960,12 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 #profile .profile-badge-id-row .founder-crown-badge,#demoProfile .demo-profile-identity .founder-crown-badge{padding:0!important;min-height:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#f4d27a!important;}
 #profile .profile-badge-id-row .founder-badge-crown,#demoProfile .demo-profile-identity .founder-badge-crown{width:19px!important;height:15px!important;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
 .real-post-card .post-account-id{display:block!important;margin-top:2px!important;color:var(--muted)!important;font-size:9px!important;letter-spacing:.2px!important;line-height:1.2!important;}
+
+/* ABAROX Founder display name: premium metallic gold, name only */
+.abarox-founder-gold-name{
+  background:linear-gradient(105deg,#8b5b12 0%,#f8df8a 18%,#b77a16 36%,#fff0b2 52%,#c18a25 70%,#f4d477 86%,#80500e 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+  color:transparent!important;-webkit-text-fill-color:transparent;
+  text-shadow:0 1px 0 rgba(75,43,5,.28),0 0 10px rgba(218,171,67,.14);
+  font-weight:850!important;
+}
