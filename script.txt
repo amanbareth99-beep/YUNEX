@@ -457,8 +457,20 @@
     if (profileView && id !== 'profile') profileView.classList.remove('cover-expanded');
     document.querySelectorAll('main > .view.active .back-home, main > .view.active .back-button, main > .view.active .back-btn, main > .view.active [data-action="back"]').forEach(button => button.remove());
     if (id === 'chat') { syncVisibleViewport(); const box = document.getElementById('chatMessages'); if (box) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; }); }
-    else window.scrollTo(0, 0);
-    if (id === 'explore' && typeof loadPhotoFeed === 'function') loadPhotoFeed(null, 'explorePublicFeed');
+    else {
+      window.scrollTo(0, 0);
+      const activeView = document.getElementById(id);
+      if (activeView) activeView.scrollTop = 0;
+    }
+    if (id === 'explore' && typeof loadPhotoFeed === 'function') {
+      const hashtagFeed = document.getElementById('hashtagExploreFeed');
+      const showingHashtag = hashtagFeed && !hashtagFeed.hidden;
+      if (!showingHashtag) {
+        const publicFeed = document.getElementById('explorePublicFeed');
+        if (publicFeed) publicFeed.hidden = false;
+        loadPhotoFeed(null, 'explorePublicFeed');
+      }
+    }
   }
 
   // Track the actual visible viewport. Android keyboards may resize the
@@ -1312,16 +1324,18 @@
   function openHashtagExplore(tag) {
     const clean = String(tag || '').replace(/^#/, '').trim().toLowerCase();
     if (!clean) return;
-    const input = document.getElementById('hashtagExploreSearch');
+    const input = document.getElementById('exploreSearch');
     if (input) input.value = '#' + clean;
     const result = document.getElementById('hashtagExploreFeed');
+    const publicFeed = document.getElementById('explorePublicFeed');
     if (result) result.hidden = false;
+    if (publicFeed) publicFeed.hidden = true;
     const heading = document.getElementById('hashtagExploreHeading');
     if (heading) { heading.hidden = false; heading.textContent = `Posts with #${clean}`; }
     const categories = document.getElementById('exploreCategories');
     if (categories) categories.hidden = true;
     const notice = document.getElementById('exploreSearchResults');
-    if (notice) notice.hidden = true;
+    if (notice) { notice.hidden = true; notice.replaceChildren(); }
     renderView('explore');
     loadPhotoFeed(clean, 'hashtagExploreFeed');
   }
@@ -1464,11 +1478,12 @@
       const uniqueVisiblePosts = [...new Map(visiblePosts.filter(post => post?.id).map(post => [String(post.id), post])).values()];
       const ids = [...new Set(uniqueVisiblePosts.map(post => post.user_id))];
       const postIds = uniqueVisiblePosts.map(post => post.id);
+      const isHomeFeed = targetId === 'realPostFeed';
       const [{ data: profiles }, { data: likes }, { data: myLikes }, { data: interests }, { data: myStars }] = await Promise.all([
         yunexSupabase.from('profiles').select('id,full_name,username,avatar_path,is_private,yunex_id').in('id', ids),
         yunexSupabase.from('abarox_post_likes').select('post_id').in('post_id', postIds),
         yunexSupabase.from('abarox_post_likes').select('post_id').eq('user_id', user.id).in('post_id', postIds),
-        yunexSupabase.from('abarox_hashtag_interests').select('hashtag,score').eq('user_id', user.id),
+        isHomeFeed ? yunexSupabase.from('abarox_hashtag_interests').select('hashtag,score').eq('user_id', user.id) : Promise.resolve({data:[],error:null}),
         yunexSupabase.from('abarox_starred_posts').select('post_id').eq('user_id', user.id).in('post_id', postIds)
       ]);
       const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
@@ -1478,7 +1493,7 @@
       const interestMap = new Map((interests || []).map(item => [String(item.hashtag).toLowerCase(), Number(item.score) || 0]));
       // Mix personalized hashtag matches with newest posts; freshness remains the default order.
       let orderedPosts = uniqueVisiblePosts;
-      if (!hashtag && interestMap.size) {
+      if (isHomeFeed && !hashtag && interestMap.size) {
         const ranked = uniqueVisiblePosts.map((post, index) => ({ post, index, score: (post.hashtags || []).reduce((sum, tag) => sum + (interestMap.get(String(tag).toLowerCase()) || 0), 0) }))
           .filter(item => item.score > 0 && item.post.user_id !== user.id && !mine.has(item.post.id)).sort((a,b) => b.score - a.score || a.index - b.index);
         const recommendations = []; const seenCreators = new Set();
