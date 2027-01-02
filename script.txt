@@ -834,6 +834,7 @@
 
   // Android/browser Back: go to the previous YUNEX screen, not out of the site.
   window.addEventListener('popstate', event => {
+    if(exploreDetailOverlay&&!exploreDetailOverlay.hidden){exploreDetailOverlay._restore?.();return;}
     const detailsStep=document.getElementById('postDetailsStep'),photoStep=document.getElementById('photoCreateStep'),photoStudio=document.getElementById('photoEditor');
     if(detailsStep&&!detailsStep.hidden){detailsStep.hidden=true;if(photoStep)photoStep.hidden=false;if(photoStudio)photoStudio.hidden=false;history.replaceState({...event.state,abaroxPhotoDetails:false,abaroxPhotoStudio:true},'',location.href);return;}
     if(event.state?.abaroxChatList){renderView(event.state.view||'feed');openPersonalChatList(true);return;}
@@ -1481,13 +1482,16 @@ const visibility=document.createElement('button');visibility.type='button';visib
     const bar=document.createElement('header');bar.className='explore-post-detail-bar';const title=document.createElement('b');title.textContent='Post';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Back to Explore');
     const content=document.createElement('div');content.className='explore-post-detail-content';bar.append(title,close);panel.append(bar,content);overlay.append(panel);document.body.append(overlay);
     const restore=()=>{overlay.hidden=true;content.replaceChildren();const view=document.getElementById('explore');if(view)view.scrollTop=exploreScrollSnapshot;};
-    close.addEventListener('click',restore);overlay.addEventListener('click',e=>{if(e.target===overlay)restore();});
-    overlay._restore=restore;exploreDetailOverlay=overlay;return overlay;
+    const requestClose=()=>{if(history.state?.abaroxExplorePost){history.back();return;}restore();};
+    close.addEventListener('click',requestClose);overlay.addEventListener('click',e=>{if(e.target===overlay)requestClose();});
+    overlay._restore=restore;overlay._requestClose=requestClose;exploreDetailOverlay=overlay;return overlay;
   }
   async function openExplorePost(post, profile, imageUrl) {
     if(!post?.id||!yunexSupabase)return;
     const view=document.getElementById('explore');exploreScrollSnapshot=view?.scrollTop||0;
-    const overlay=ensureExploreDetailOverlay(),content=overlay.querySelector('.explore-post-detail-content');overlay.hidden=false;content.innerHTML='<p class="notice">Post load ho rahi hai…</p>';
+    const overlay=ensureExploreDetailOverlay(),content=overlay.querySelector('.explore-post-detail-content');
+    if(overlay.hidden){history.pushState({...history.state,abaroxExplorePost:true},'',location.href);}
+    overlay.hidden=false;content.innerHTML='<p class="notice">Post load ho rahi hai…</p>';
     try{
       const {data:sessionData}=await yunexSupabase.auth.getSession();const user=sessionData?.session?.user;
       const [{data:likes,error:likesError},{data:mine,error:mineError},{data:stars,error:starsError}] = await Promise.all([
@@ -1516,11 +1520,24 @@ const visibility=document.createElement('button');visibility.type='button';visib
   }
   function initExplorePinchGrid() {
     const explore=document.getElementById('explore');if(!explore||explore.dataset.pinchReady)return;explore.dataset.pinchReady='1';
-    let startDistance=0,lastChange=0;
+    let startDistance=0,active=false;
     const distance=touches=>Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY);
-    explore.addEventListener('touchstart',e=>{if(e.target.closest('.explore-media-grid')&&e.touches.length===2){startDistance=distance(e.touches);lastChange=0;}},{passive:true});
-    explore.addEventListener('touchmove',e=>{if(!startDistance||e.touches.length!==2||!e.target.closest('.explore-media-grid'))return;const delta=distance(e.touches)-startDistance;if(Math.abs(delta)<48||Math.abs(delta-lastChange)<28)return;const next=Math.max(3,Math.min(5,exploreGridColumns+(delta>0?1:-1)));if(next!==exploreGridColumns){exploreGridColumns=next;applyExploreGridColumns();lastChange=delta;startDistance=distance(e.touches);}},{passive:true});
-    ['touchend','touchcancel'].forEach(type=>explore.addEventListener(type,()=>{startDistance=0;lastChange=0;},{passive:true}));
+    explore.addEventListener('touchstart',e=>{
+      if(e.touches.length===2&&e.target.closest('.explore-media-grid')){active=true;startDistance=distance(e.touches);}
+    },{passive:true});
+    explore.addEventListener('touchmove',e=>{
+      if(!active||e.touches.length!==2)return;
+      // Keep the browser from treating this Explore-only gesture as page zoom.
+      if(e.cancelable)e.preventDefault();
+      const currentDistance=distance(e.touches),delta=currentDistance-startDistance;
+      if(Math.abs(delta)<44)return;
+      const direction=delta>0?1:-1; // spread fingers = 4/5 columns; pinch together = back to 3.
+      const next=Math.max(3,Math.min(5,exploreGridColumns+direction));
+      if(next!==exploreGridColumns){exploreGridColumns=next;applyExploreGridColumns();}
+      startDistance=currentDistance;
+    },{passive:false});
+    const endGesture=()=>{active=false;startDistance=0;};
+    ['touchend','touchcancel'].forEach(type=>explore.addEventListener(type,endGesture,{passive:true}));
   }
 
   async function loadPhotoFeed(hashtag = null, targetId = 'realPostFeed') {

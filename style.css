@@ -1930,6 +1930,7 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 #explore .explore-main-search{position:sticky!important;top:0!important;z-index:30!important;display:block!important;margin:0 -14px 12px!important;width:calc(100% + 28px)!important;padding:13px 14px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:var(--bg,#07101d)!important;box-shadow:0 7px 18px #0002!important;}
 #explore{scroll-padding-top:0!important;}
 #explore .explore-media-grid{display:grid;grid-template-columns:repeat(var(--explore-columns,3),minmax(0,1fr));gap:3px;align-items:start;width:100%;}
+#explore .explore-media-grid{touch-action:pan-y;-webkit-user-select:none;user-select:none;}
 #explore .explore-media-tile{display:block;position:relative;min-width:0;width:100%;height:auto;margin:0;padding:0;overflow:hidden;border:0;border-radius:2px;background:#101a29;line-height:0;cursor:pointer;aspect-ratio:var(--media-ratio,1/1);}
 #explore .explore-media-tile img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:#101a29;}
 #explore .explore-search-results:empty{display:none!important;}
@@ -1943,9 +1944,9 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 .explore-post-detail-content .real-post-card{margin:0 auto;max-width:620px;}
 /* One consistent metallic Founder crown; remove the old boxed badge treatment. */
 .founder-crown-badge{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:0!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#f4d27a!important;letter-spacing:.65px!important;}
-.founder-crown-badge .founder-badge-crown{width:17px!important;height:13px!important;flex:0 0 17px!important;color:#e9b844!important;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
-.post-founder-crown{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:19px!important;height:17px!important;margin-left:5px!important;vertical-align:-2px!important;color:#e9b844!important;}
-.post-founder-crown svg{display:block;width:19px!important;height:16px!important;overflow:visible;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
+.founder-crown-badge .founder-badge-crown{width:19px!important;height:15px!important;flex:0 0 19px!important;color:#e9b844!important;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
+.post-founder-crown{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:21px!important;height:19px!important;margin-left:5px!important;vertical-align:-2px!important;color:#e9b844!important;}
+.post-founder-crown svg{display:block;width:21px!important;height:18px!important;overflow:visible;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
 .post-founder-crown svg path{stroke-linejoin:round;}
 /* Photo Studio: restrained one-pixel frame and less dead space around the editor. */
 #upload #photoStage{border:1px solid #d8b85d!important;box-shadow:0 10px 28px #0003!important;}
@@ -1955,7 +1956,7 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 @media(max-width:540px){#explore .explore-media-grid{gap:2px;}#explore .explore-main-search{margin-bottom:9px!important;}#upload .photo-studio-tools{max-height:34dvh!important;}}
 .post-report-menu .post-not-interested-action{color:#9fc6e8!important;}
 .post-report-menu .post-edit-action{color:#70c8ff!important;font-weight:800!important;}
-.profile-follow-copy b .post-founder-crown{width:17px!important;height:15px!important;margin-left:4px!important;}
+.profile-follow-copy b .post-founder-crown{width:19px!important;height:17px!important;margin-left:4px!important;}
 #profile .profile-badge-id-row .founder-crown-badge,#demoProfile .demo-profile-identity .founder-crown-badge{padding:0!important;min-height:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#f4d27a!important;}
-#profile .profile-badge-id-row .founder-badge-crown,#demoProfile .demo-profile-identity .founder-badge-crown{filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
+#profile .profile-badge-id-row .founder-badge-crown,#demoProfile .demo-profile-identity .founder-badge-crown{width:19px!important;height:15px!important;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
 .real-post-card .post-account-id{display:block!important;margin-top:2px!important;color:var(--muted)!important;font-size:9px!important;letter-spacing:.2px!important;line-height:1.2!important;}
