@@ -221,7 +221,7 @@
     body.replaceChildren();
     if(!message.deleted_at){body.textContent=message.body||'';return;}
     body.textContent='This message was deleted';
-    const deadline=Date.parse(message.deleted_at)+30000;
+    const deadline=Date.parse(message.deleted_at)+300000;
     if(message.sender_id!==viewerId||!Number.isFinite(deadline)||Date.now()>=deadline)return;
     const undo=document.createElement('button');undo.type='button';undo.className='chat-undo-delete';body.append(' ',undo);
     const tick=()=>{const seconds=Math.ceil((deadline-Date.now())/1000);if(seconds<=0){undo.remove();return;}undo.textContent='Undo ('+seconds+'s)';bubble._undoTimer=setTimeout(tick,250);};tick();
@@ -834,6 +834,7 @@
 
   // Android/browser Back: go to the previous YUNEX screen, not out of the site.
   window.addEventListener('popstate', event => {
+    const profilePostOverlay=document.getElementById('profilePostViewOverlay');if(profilePostOverlay&&!profilePostOverlay.hidden){profilePostOverlay.hidden=true;return;}
     if(exploreDetailOverlay&&!exploreDetailOverlay.hidden){exploreDetailOverlay._restore?.();return;}
     const detailsStep=document.getElementById('postDetailsStep'),photoStep=document.getElementById('photoCreateStep'),photoStudio=document.getElementById('photoEditor');
     if(detailsStep&&!detailsStep.hidden){detailsStep.hidden=true;if(photoStep)photoStep.hidden=false;if(photoStudio)photoStudio.hidden=false;history.replaceState({...event.state,abaroxPhotoDetails:false,abaroxPhotoStudio:true},'',location.href);return;}
@@ -1350,7 +1351,7 @@
     const head=document.createElement('div');head.className='post-head';
     const avatar=document.createElement('div');avatar.className='userpic post-profile-avatar';avatar.textContent=(profile?.full_name||'A').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
     if(profile?.avatar_path){const avatarUrl=/^https?:\/\//i.test(profile.avatar_path)?profile.avatar_path:yunexSupabase.storage.from('avatars').getPublicUrl(profile.avatar_path).data?.publicUrl;if(avatarUrl){const avatarImage=document.createElement('img');avatarImage.className='post-profile-avatar-image';avatarImage.src=avatarUrl;avatarImage.alt=(profile?.full_name||'User')+' profile photo';avatarImage.loading='lazy';avatar.replaceChildren(avatarImage);}}
-    const author=document.createElement('div');author.className='post-user-text';const name=document.createElement('b');name.className='post-author-name';name.textContent=profile?.full_name||'ABAROX User';if(post.user_id===FOUNDER_AUTH_ID){name.classList.add('abarox-founder-gold-name');const crown=document.createElement('span');crown.className='post-founder-crown founder-crown-mark';crown.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="abaroxGoldCrown" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".28" stop-color="#e9b844"/><stop offset=".58" stop-color="#9d6816"/><stop offset=".82" stop-color="#f8d875"/><stop offset="1" stop-color="#6d430d"/></linearGradient></defs><path d="M3 6.5 9.5 11 15.8 2.5 22.2 11 29 6.5 26 20H6Z" fill="url(#abaroxGoldCrown)" stroke="#fff0ad" stroke-width="1.1" stroke-linejoin="round"/><path d="M7 22h18" stroke="#f9df8b" stroke-width="1.8" stroke-linecap="round"/></svg>';crown.setAttribute('aria-label','ABAROX Founder');crown.title='ABAROX Founder';name.append(crown);}const accountId=document.createElement('small');accountId.className='post-account-id';accountId.textContent=profile?.is_private?'':(profile?.yunex_id||profile?.abarox_id||'');const posted=document.createElement('small');posted.className='post-time-label';posted.textContent=formatPostTime(post.created_at);author.append(name,accountId,posted);head.append(avatar,author);
+    const author=document.createElement('div');author.className='post-user-text';const name=document.createElement('b');name.className='post-author-name'+(post.user_id===FOUNDER_AUTH_ID?' abarox-founder-name':'');name.textContent=profile?.full_name||'ABAROX User';if(post.user_id===FOUNDER_AUTH_ID){const crown=document.createElement('span');crown.className='post-founder-crown founder-crown-mark';crown.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="abaroxGoldCrown" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".28" stop-color="#e9b844"/><stop offset=".58" stop-color="#9d6816"/><stop offset=".82" stop-color="#f8d875"/><stop offset="1" stop-color="#6d430d"/></linearGradient></defs><path d="M3 6.5 9.5 11 15.8 2.5 22.2 11 29 6.5 26 20H6Z" fill="url(#abaroxGoldCrown)" stroke="#fff0ad" stroke-width="1.1" stroke-linejoin="round"/><path d="M7 22h18" stroke="#f9df8b" stroke-width="1.8" stroke-linecap="round"/></svg>';crown.setAttribute('aria-label','ABAROX Founder');crown.title='ABAROX Founder';name.append(crown);}const accountId=document.createElement('small');accountId.className='post-account-id';accountId.textContent=profile?.is_private?'':(profile?.yunex_id||profile?.abarox_id||'');const posted=document.createElement('small');posted.className='post-time-label';posted.textContent=formatPostTime(post.created_at);author.append(name,accountId,posted);head.append(avatar,author);
     const profileTarget={profile_id:post.user_id,full_name:profile?.full_name||'ABAROX User',username:profile?.username||'',avatar_path:profile?.avatar_path||'',is_private:!!profile?.is_private,abarox_id:profile?.is_private?'':(profile?.yunex_id||profile?.abarox_id||'')};
     [avatar,name].forEach(el=>{el.classList.add('post-profile-link');el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label','Open '+profileTarget.full_name+' profile');el.addEventListener('click',e=>{e.stopPropagation();openSearchedProfile(profileTarget);});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSearchedProfile(profileTarget);}});});
     const more=document.createElement('button');more.type='button';more.className='post-more-button';more.textContent='⋮';more.setAttribute('aria-label','Post options');head.append(more);
@@ -1670,11 +1671,11 @@ const visibility=document.createElement('button');visibility.type='button';visib
     if(!overlay){
       overlay=document.createElement('div');overlay.id='profilePostViewOverlay';overlay.className='profile-post-view-overlay';overlay.hidden=true;
       const panel=document.createElement('section');panel.className='profile-post-view-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
-      const header=document.createElement('header');header.className='profile-post-view-header';const heading=document.createElement('b');heading.textContent='Posts';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close posts');close.addEventListener('click',()=>{overlay.hidden=true;});header.append(heading,close);
+      const header=document.createElement('header');header.className='profile-post-view-header';const heading=document.createElement('b');heading.textContent='Posts';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close posts');close.addEventListener('click',()=>{if(history.state?.abaroxProfilePost)history.back();else overlay.hidden=true;});header.append(heading,close);
       const feed=document.createElement('div');feed.id='profilePostViewFeed';feed.className='profile-post-view-feed';panel.append(header,feed);overlay.append(panel);document.body.append(overlay);
-      overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.hidden=true;});
+      overlay.addEventListener('click',e=>{if(e.target===overlay){if(history.state?.abaroxProfilePost)history.back();else overlay.hidden=true;}});
     }
-    const feed=overlay.querySelector('#profilePostViewFeed');overlay.hidden=false;feed.innerHTML='<p class="notice">Posts load ho rahi hain…</p>';
+    const feed=overlay.querySelector('#profilePostViewFeed');if(overlay.hidden)history.pushState({...history.state,abaroxProfilePost:true},'',location.href);overlay.hidden=false;feed.innerHTML='<p class="notice">Posts load ho rahi hain…</p>';
     try{
       const {data:session}=await yunexSupabase.auth.getSession();const viewer=session?.session?.user;
       const {data:rows,error}=await yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,is_hidden,created_at').eq('user_id',post.user_id).order('created_at',{ascending:false}).limit(100);
@@ -2313,7 +2314,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
     const founderBadge = document.getElementById('demoFounderBadge');
     const messageButton = document.getElementById('messageDemo');
 
-    if (nameEl) { nameEl.textContent = name; nameEl.classList.toggle('abarox-founder-gold-name', profile.profile_id === FOUNDER_AUTH_ID); }
+    if (nameEl) { nameEl.textContent = name; nameEl.classList.toggle('abarox-founder-name', profile.profile_id === FOUNDER_AUTH_ID); }
     if (handleEl) handleEl.textContent = handle;
     if (bioEl) bioEl.textContent = profile.is_private && !profile.abarox_id
       ? 'This account is private. Send a follow request to see more.' : 'Loading profile…';
@@ -2399,7 +2400,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
           item.className = 'explore-result-item';
           item.setAttribute('aria-label', `Open ${profile.full_name || 'user'} profile`);
           const name = document.createElement('b'); name.textContent = profile.full_name || 'ABAROX User';
-          if(profile.id===FOUNDER_AUTH_ID||profile.profile_id===FOUNDER_AUTH_ID){const crown=document.createElement('span');crown.className='post-founder-crown founder-crown-mark';crown.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 6.5 9.5 11 15.8 2.5 22.2 11 29 6.5 26 20H6Z" fill="#e9b844" stroke="#fff0ad" stroke-width="1.1"/><path d="M7 22h18" stroke="#f9df8b" stroke-width="1.8" stroke-linecap="round"/></svg>';crown.title='ABAROX Founder';crown.setAttribute('aria-label','ABAROX Founder');name.append(crown);}
+          if(profile.id===FOUNDER_AUTH_ID||profile.profile_id===FOUNDER_AUTH_ID){name.classList.add('abarox-founder-name');const crown=document.createElement('span');crown.className='post-founder-crown founder-crown-mark';crown.innerHTML='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 6.5 9.5 11 15.8 2.5 22.2 11 29 6.5 26 20H6Z" fill="#e9b844" stroke="#fff0ad" stroke-width="1.1"/><path d="M7 22h18" stroke="#f9df8b" stroke-width="1.8" stroke-linecap="round"/></svg>';crown.title='ABAROX Founder';crown.setAttribute('aria-label','ABAROX Founder');name.append(crown);}
           const username = document.createElement('span');
           username.textContent = profile.is_private && !profile.abarox_id ? 'Private account' : '@' + (profile.username || '');
           const id = document.createElement('small');
@@ -3309,6 +3310,8 @@ const visibility=document.createElement('button');visibility.type='button';visib
     else if (boardState.every(Boolean)) document.getElementById('gameStatus').textContent = 'Draw · local preview';
     else { gameTurn = gameTurn === 'X' ? 'O' : 'X'; document.getElementById('gameStatus').textContent = 'Turn: ' + gameTurn + ' · local preview'; }
   }
+  const founderNameNode=document.getElementById('founderName');if(founderNameNode)founderNameNode.classList.add('abarox-founder-name');
+
   const wordForm = document.getElementById('wordForm');
   if (wordForm) wordForm.addEventListener('submit', e => {
     e.preventDefault(); const input = document.getElementById('wordInput'); const word = input.value.trim();
