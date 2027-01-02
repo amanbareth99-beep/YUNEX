@@ -1925,3 +1925,37 @@ body[data-theme="light"] #upload.active{--studio-bg:#f4f5f7;--studio-panel:#fff;
 .post-media-unavailable{min-height:90px;display:grid;align-content:center;gap:5px;color:var(--muted);padding:18px;}
 .post-media-unavailable p{margin:0;color:var(--text);font-size:13px;}
 .post-media-unavailable small{font-size:10px;overflow-wrap:anywhere;}
+
+/* ABAROX Explore: sticky search, clean media-only discovery grid and post detail. */
+#explore .explore-main-search{position:sticky!important;top:0!important;z-index:30!important;display:block!important;margin:0 -14px 12px!important;width:calc(100% + 28px)!important;padding:13px 14px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:var(--bg,#07101d)!important;box-shadow:0 7px 18px #0002!important;}
+#explore{scroll-padding-top:0!important;}
+#explore .explore-media-grid{display:grid;grid-template-columns:repeat(var(--explore-columns,3),minmax(0,1fr));gap:3px;align-items:start;width:100%;}
+#explore .explore-media-tile{display:block;position:relative;min-width:0;width:100%;height:auto;margin:0;padding:0;overflow:hidden;border:0;border-radius:2px;background:#101a29;line-height:0;cursor:pointer;aspect-ratio:var(--media-ratio,1/1);}
+#explore .explore-media-tile img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:#101a29;}
+#explore .explore-search-results:empty{display:none!important;}
+#explore .real-post-feed[hidden],#explore #hashtagExploreHeading[hidden]{display:none!important;}
+.explore-post-detail[hidden]{display:none!important;}
+.explore-post-detail{position:fixed;inset:0;z-index:4000;display:flex;align-items:stretch;justify-content:center;background:rgba(2,7,15,.88);backdrop-filter:blur(12px);}
+.explore-post-detail-panel{width:min(720px,100%);height:100%;overflow:auto;background:var(--bg,#07101d);overscroll-behavior:contain;}
+.explore-post-detail-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--panel,#101b2a);border-bottom:1px solid var(--line);}
+.explore-post-detail-bar button{border:0;background:transparent;color:var(--text);font-size:30px;line-height:1;padding:0 5px;}
+.explore-post-detail-content{padding:12px;}
+.explore-post-detail-content .real-post-card{margin:0 auto;max-width:620px;}
+/* One consistent metallic Founder crown; remove the old boxed badge treatment. */
+.founder-crown-badge{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:0!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#f4d27a!important;letter-spacing:.65px!important;}
+.founder-crown-badge .founder-badge-crown{width:17px!important;height:13px!important;flex:0 0 17px!important;color:#e9b844!important;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
+.post-founder-crown{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:19px!important;height:17px!important;margin-left:5px!important;vertical-align:-2px!important;color:#e9b844!important;}
+.post-founder-crown svg{display:block;width:19px!important;height:16px!important;overflow:visible;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
+.post-founder-crown svg path{stroke-linejoin:round;}
+/* Photo Studio: restrained one-pixel frame and less dead space around the editor. */
+#upload #photoStage{border:1px solid #d8b85d!important;box-shadow:0 10px 28px #0003!important;}
+#upload .photo-studio{gap:6px!important;}
+#upload .photo-studio-tools{padding-top:8px!important;gap:7px!important;}
+#upload .photo-tool-tabs button{border-radius:13px!important;box-shadow:0 3px 10px #0002!important;}
+@media(max-width:540px){#explore .explore-media-grid{gap:2px;}#explore .explore-main-search{margin-bottom:9px!important;}#upload .photo-studio-tools{max-height:34dvh!important;}}
+.post-report-menu .post-not-interested-action{color:#9fc6e8!important;}
+.post-report-menu .post-edit-action{color:#70c8ff!important;font-weight:800!important;}
+.profile-follow-copy b .post-founder-crown{width:17px!important;height:15px!important;margin-left:4px!important;}
+#profile .profile-badge-id-row .founder-crown-badge,#demoProfile .demo-profile-identity .founder-crown-badge{padding:0!important;min-height:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#f4d27a!important;}
+#profile .profile-badge-id-row .founder-badge-crown,#demoProfile .demo-profile-identity .founder-badge-crown{filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009) drop-shadow(0 0 4px #d99c2d66)!important;}
+.real-post-card .post-account-id{display:block!important;margin-top:2px!important;color:var(--muted)!important;font-size:9px!important;letter-spacing:.2px!important;line-height:1.2!important;}
