@@ -2034,3 +2034,113 @@ body[data-theme="dark"] .abarox-founder-name{color:#e0b84f!important;}
 
 /* Explore search result counts stay on one readable, compact line. */
 .explore-result-item small{display:block!important;line-height:1.4!important;white-space:normal!important;}
+
+
+/* ABAROX post detail isolation repair: render only the selected post on an opaque layer. */
+body.abarox-post-overlay-open{overflow:hidden!important;touch-action:pan-y!important;}
+body.abarox-post-overlay-open>#explorePostDetail,
+body.abarox-post-overlay-open>#profilePostViewOverlay{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  background:#080d16!important;isolation:isolate!important;contain:paint!important;
+}
+.explore-post-detail[hidden],.profile-post-view-overlay[hidden]{display:none!important;}
+.explore-post-detail-panel,.profile-post-view-panel{
+  position:relative!important;width:100%!important;max-width:760px!important;height:100%!important;
+  min-height:0!important;overflow:hidden!important;background:#080d16!important;
+  opacity:1!important;isolation:isolate!important;
+}
+.explore-post-detail-content,.profile-post-view-feed{
+  position:relative!important;z-index:1!important;flex:1 1 auto!important;min-height:0!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  background:#080d16!important;opacity:1!important;padding:8px 0 24px!important;
+}
+.explore-post-detail-content>.real-post-card,
+.profile-post-view-feed>.real-post-card{
+  position:relative!important;z-index:2!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:620px!important;height:auto!important;min-height:0!important;
+  margin:0 auto!important;padding:0!important;overflow:visible!important;
+  background:#101b2a!important;opacity:1!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;
+}
+.explore-post-detail-content>.real-post-card>.post-head,
+.profile-post-view-feed>.real-post-card>.post-head{
+  position:relative!important;z-index:3!important;display:flex!important;flex:0 0 auto!important;
+  width:100%!important;min-height:58px!important;margin:0!important;padding:8px 14px!important;
+  box-sizing:border-box!important;background:#101b2a!important;opacity:1!important;
+}
+.explore-post-detail-content>.real-post-card>.post-media-frame,
+.profile-post-view-feed>.real-post-card>.post-media-frame{
+  position:relative!important;z-index:2!important;display:block!important;width:100%!important;
+  height:auto!important;min-height:0!important;max-height:72dvh!important;aspect-ratio:auto!important;
+  overflow:hidden!important;background:#050a12!important;
+}
+.explore-post-detail-content>.real-post-card>.post-media-frame>.real-post-image,
+.profile-post-view-feed>.real-post-card>.post-media-frame>.real-post-image{
+  display:block!important;width:100%!important;height:auto!important;max-height:72dvh!important;
+  min-height:0!important;object-fit:contain!important;opacity:1!important;
+}
+.explore-post-detail-content>.real-post-card>.post-actions,
+.profile-post-view-feed>.real-post-card>.post-actions,
+.explore-post-detail-content>.real-post-card>.post-caption-top,
+.profile-post-view-feed>.real-post-card>.post-caption-top{
+  position:relative!important;z-index:2!important;background:#101b2a!important;
+}
+
+/* Founder name: flat, readable gold with enough contrast in both themes. */
+#profile #founderName.abarox-founder-name,
+#profile .founder-identity h2.abarox-founder-name,
+#demoProfile #demoName.abarox-founder-name,
+#demoProfile .demo-profile-identity h2.abarox-founder-name,
+.real-post-card .post-author-name.abarox-founder-name,
+.explore-result-item .abarox-founder-name,
+.profile-follow-copy .abarox-founder-name{
+  background:none!important;background-image:none!important;
+  -webkit-background-clip:border-box!important;background-clip:border-box!important;
+  color:#986509!important;-webkit-text-fill-color:#986509!important;
+  text-shadow:none!important;filter:none!important;
+  font-weight:700!important;letter-spacing:0!important;opacity:1!important;
+}
+body[data-theme="dark"] #profile #founderName.abarox-founder-name,
+body[data-theme="dark"] #profile .founder-identity h2.abarox-founder-name,
+body[data-theme="dark"] #demoProfile #demoName.abarox-founder-name,
+body[data-theme="dark"] .real-post-card .post-author-name.abarox-founder-name,
+body[data-theme="dark"] .explore-result-item .abarox-founder-name,
+body[data-theme="dark"] .profile-follow-copy .abarox-founder-name{
+  color:#edc45d!important;-webkit-text-fill-color:#edc45d!important;
+}
+
+/* Realistic filled metallic crown: dimensional gold body, bevel and small jewels. */
+.founder-crown-badge .founder-badge-crown{
+  width:23px!important;height:18px!important;flex:0 0 23px!important;
+  color:#d5a12d!important;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0008)!important;
+}
+.post-founder-crown{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:24px!important;height:20px!important;flex:0 0 24px!important;margin-left:5px!important;
+  vertical-align:-3px!important;filter:drop-shadow(0 1px 0 #fff0b8) drop-shadow(0 2px 2px #0009)!important;
+}
+.post-founder-crown svg{display:block!important;width:100%!important;height:100%!important;filter:none!important;}
+.post-founder-crown svg path{stroke-width:1!important;}
+
+
+/* Update 51 repair: keep the primary bottom navigation visible while a post is open. */
+body.abarox-post-overlay-open > nav.tabs{
+  display:flex!important;
+  position:fixed!important;
+  left:0!important;right:0!important;top:auto!important;
+  bottom:0!important;margin:0!important;transform:none!important;
+  width:100%!important;min-height:76px!important;
+  padding:8px 7px calc(8px + env(safe-area-inset-bottom,0px))!important;
+  z-index:2147483647!important;
+  visibility:visible!important;opacity:1!important;
+}
+body.abarox-post-overlay-open > #explorePostDetail,
+body.abarox-post-overlay-open > #profilePostViewOverlay{
+  bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+  z-index:2147483000!important;
+}
+body.abarox-post-overlay-open > #explorePostDetail .explore-post-detail-panel,
+body.abarox-post-overlay-open > #profilePostViewOverlay .profile-post-view-panel{
+  height:100%!important;max-height:100%!important;
+}
