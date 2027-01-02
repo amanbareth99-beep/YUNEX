@@ -1189,17 +1189,16 @@
     // complete a local object-URL load before the image is attached to the DOM.
     preview.appendChild(element);
     resetPhotoEditor();
-    element.onload=()=>{
+    let photoPreviewResolved=false;
+    const finishPhotoPreview=()=>{
+      if(photoPreviewResolved||!element.naturalWidth||!element.naturalHeight)return;
+      photoPreviewResolved=true;
       photoEditorImage=element;
       const createStep=document.getElementById('photoCreateStep');if(createStep)createStep.classList.add('has-photo');
       const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=true;
       const editor=document.getElementById('photoEditor');if(editor)editor.hidden=false;
       const stage=document.getElementById('photoStage');
-      if(stage){
-        // Force the newly-visible stage to take its layout before the first paint.
-        stage.getBoundingClientRect();
-        stage.classList.add('has-selected-photo');
-      }
+      if(stage){stage.getBoundingClientRect();stage.classList.add('has-selected-photo');}
       const paintPreview=()=>{
         if(!stage||!photoEditorImage)return;
         const rect=stage.getBoundingClientRect();
@@ -1210,19 +1209,23 @@
       if(window.ResizeObserver&&stage){
         const observer=new ResizeObserver(()=>{
           const rect=stage.getBoundingClientRect();
-          if(rect.width>0&&rect.height>0&&photoEditorImage){
-            updatePhotoEditorPreview();abRenderLayers();observer.disconnect();
-          }
+          if(rect.width>0&&rect.height>0&&photoEditorImage){updatePhotoEditorPreview();abRenderLayers();observer.disconnect();}
         });
         observer.observe(stage);
       }
     };
+    element.onload=finishPhotoPreview;
     element.onerror=()=>{
-      preview.replaceChildren();
+      photoPreviewResolved=true;preview.replaceChildren();
       if(editor)editor.hidden=true;
+      const selectBox=document.getElementById('photoSelectBox');if(selectBox)selectBox.hidden=false;
       showPostMessage('Photo preview load nahi ho paya. Dobara photo select karein.',true);
     };
     element.src=photoEditorObjectUrl;
+    // Android WebViews occasionally miss the load event for local object URLs.
+    // decode() provides a second, safe route to the same one-time ready handler.
+    if(typeof element.decode==='function')element.decode().then(finishPhotoPreview).catch(()=>{});
+
   });
 
   document.getElementById('postMusicFile')?.addEventListener('change', async event=>{
@@ -1475,6 +1478,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
   let exploreGridColumns = 3;
   let exploreScrollSnapshot = 0;
   let exploreDetailOverlay = null;
+  let explorePostOpenToken = 0;
   function applyExploreGridColumns() {
     document.querySelectorAll('#explorePublicFeed .explore-media-grid,#hashtagExploreFeed .explore-media-grid').forEach(grid => grid.style.setProperty('--explore-columns', String(exploreGridColumns)));
   }
@@ -1484,7 +1488,7 @@ const visibility=document.createElement('button');visibility.type='button';visib
     const panel=document.createElement('section');panel.className='explore-post-detail-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     const bar=document.createElement('header');bar.className='explore-post-detail-bar';const title=document.createElement('b');title.textContent='Post';const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Back to Explore');
     const content=document.createElement('div');content.className='explore-post-detail-content';bar.append(title,close);panel.append(bar,content);overlay.append(panel);document.body.append(overlay);
-    const restore=()=>{overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');content.replaceChildren();const view=document.getElementById('explore');if(view)view.scrollTop=exploreScrollSnapshot;};
+    const restore=()=>{explorePostOpenToken++;overlay.hidden=true;document.body.classList.remove('abarox-post-overlay-open');content.replaceChildren();const view=document.getElementById('explore');if(view)view.scrollTop=exploreScrollSnapshot;};
     // Close the detail in-place. Going back through history could reopen an
     // older post-detail entry, making the X appear to cycle through posts.
     const requestClose=()=>{restore();history.replaceState({...history.state,abaroxExplorePost:false},'',location.href);};
@@ -1493,23 +1497,40 @@ const visibility=document.createElement('button');visibility.type='button';visib
   }
   async function openExplorePost(post, profile, imageUrl) {
     if(!post?.id||!yunexSupabase)return;
+    const token=++explorePostOpenToken;
     const view=document.getElementById('explore');exploreScrollSnapshot=view?.scrollTop||0;
     const overlay=ensureExploreDetailOverlay(),content=overlay.querySelector('.explore-post-detail-content');
     if(overlay.hidden){history.pushState({...history.state,abaroxExplorePost:true},'',location.href);}
-    overlay.hidden=false;document.body.classList.add('abarox-post-overlay-open');content.innerHTML='<p class="notice">Post load ho rahi hai…</p>';
+    overlay.hidden=false;document.body.classList.add('abarox-post-overlay-open');
+    content.replaceChildren();const loading=document.createElement('p');loading.className='notice';loading.textContent='Post load ho rahi hai…';content.append(loading);
     try{
-      const {data:sessionData}=await yunexSupabase.auth.getSession();const user=sessionData?.session?.user;
-      const [{data:likes,error:likesError},{data:mine,error:mineError},{data:stars,error:starsError}] = await Promise.all([
-        yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',post.id),
-        user?yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',post.id).eq('user_id',user.id):Promise.resolve({data:[],error:null}),
-        user?yunexSupabase.from('abarox_starred_posts').select('post_id').eq('post_id',post.id).eq('user_id',user.id):Promise.resolve({data:[],error:null})
+      const {data:sessionData}=await yunexSupabase.auth.getSession();if(token!==explorePostOpenToken)return;
+      const user=sessionData?.session?.user;
+      // Re-fetch the exact tapped row so a stale grid thumbnail/profile cannot
+      // leak into the detail view when posts are opened quickly one after another.
+      const [{data:selected,error:selectedError},{data:latestProfile,error:profileError}]=await Promise.all([
+        yunexSupabase.from('abarox_posts').select('*').eq('id',post.id).eq('user_id',post.user_id).maybeSingle(),
+        yunexSupabase.from('profiles').select('*').eq('id',post.user_id).maybeSingle()
       ]);
+      if(token!==explorePostOpenToken)return;
+      if(selectedError)throw selectedError;if(profileError)throw profileError;
+      if(!selected?.image_path)throw new Error('Selected post is unavailable.');
+      const owner=!!user&&user.id===selected.user_id;
+      const [{data:likes,error:likesError},{data:mine,error:mineError},{data:stars,error:starsError}]=await Promise.all([
+        yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',selected.id),
+        user?yunexSupabase.from('abarox_post_likes').select('post_id').eq('post_id',selected.id).eq('user_id',user.id):Promise.resolve({data:[],error:null}),
+        user?yunexSupabase.from('abarox_starred_posts').select('post_id').eq('post_id',selected.id).eq('user_id',user.id):Promise.resolve({data:[],error:null})
+      ]);
+      if(token!==explorePostOpenToken)return;
       if(likesError)throw likesError;if(mineError)throw mineError;if(starsError)throw starsError;
-      const musicUrl=post.music_path?await getSignedPostPhoto(post.music_path).catch(()=>null):null;
-      const card=createPostCard(post,profile,imageUrl,(mine||[]).length>0,(likes||[]).length,musicUrl,(stars||[]).length>0,!!user&&user.id===post.user_id);
-      content.replaceChildren(card);
-    }catch(e){content.innerHTML='<p class="notice">Post open nahi ho paayi: '+String(e.message||e)+'</p>';}
+      const exactImageUrl=await getSignedPostPhoto(selected.image_path);
+      const musicUrl=selected.music_path?await getSignedPostPhoto(selected.music_path).catch(()=>null):null;
+      if(token!==explorePostOpenToken)return;
+      const card=createPostCard(selected,latestProfile||profile||{full_name:'ABAROX User',username:'user'},exactImageUrl,(mine||[]).length>0,(likes||[]).length,musicUrl,(stars||[]).length>0,owner);
+      content.replaceChildren(card);content.scrollTop=0;
+    }catch(e){if(token===explorePostOpenToken){content.replaceChildren();const error=document.createElement('p');error.className='notice';error.textContent='Post open nahi ho paayi: '+String(e.message||e);content.append(error);}}
   }
+
   async function renderExploreGrid(container, posts, profileMap, likeCounts = new Map(), ranked = false) {
     if(ranked&&posts.length){try{const ids=posts.map(p=>p.id);const [{data:views,error:viewError},{data:shares,error:shareError}]=await Promise.all([yunexSupabase.from('abarox_post_views').select('post_id').in('post_id',ids),yunexSupabase.from('abarox_post_shares').select('post_id').in('post_id',ids)]);if(viewError)throw viewError;if(shareError)throw shareError;const viewCounts=new Map(),shareCounts=new Map();(views||[]).forEach(row=>viewCounts.set(row.post_id,(viewCounts.get(row.post_id)||0)+1));(shares||[]).forEach(row=>shareCounts.set(row.post_id,(shareCounts.get(row.post_id)||0)+1));posts=[...posts].sort((a,b)=>((likeCounts.get(b.id)||0)+(viewCounts.get(b.id)||0)+(shareCounts.get(b.id)||0))-((likeCounts.get(a.id)||0)+(viewCounts.get(a.id)||0)+(shareCounts.get(a.id)||0)));}catch(e){console.warn('Hashtag popularity ranking unavailable:',e.message);}}
     const grid=document.createElement('div');grid.className='explore-media-grid';grid.style.setProperty('--explore-columns',String(exploreGridColumns));
@@ -1688,8 +1709,8 @@ const visibility=document.createElement('button');visibility.type='button';visib
       // Open only the tapped post. Loading the whole profile feed caused adjacent
       // photos to remain visible around the selected post in the detail view.
       const [{data:selected,error:selectedError},{data:profile,error:profileError}]=await Promise.all([
-        yunexSupabase.from('abarox_posts').select('id,user_id,image_path,original_image_path,music_path,music_title,music_duration,caption,hashtags,category,comments_enabled,is_hidden,created_at,likes_count_visible').eq('id',post.id).eq('user_id',post.user_id).maybeSingle(),
-        yunexSupabase.from('profiles').select('id,full_name,username,avatar_path,is_private,yunex_id').eq('id',post.user_id).maybeSingle()
+        yunexSupabase.from('abarox_posts').select('*').eq('id',post.id).eq('user_id',post.user_id).maybeSingle(),
+        yunexSupabase.from('profiles').select('*').eq('id',post.user_id).maybeSingle()
       ]);
       if(token!==profilePostViewToken)return;
       if(selectedError)throw selectedError;if(profileError)throw profileError;

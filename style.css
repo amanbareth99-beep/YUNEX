@@ -2144,3 +2144,93 @@ body.abarox-post-overlay-open > #explorePostDetail .explore-post-detail-panel,
 body.abarox-post-overlay-open > #profilePostViewOverlay .profile-post-view-panel{
   height:100%!important;max-height:100%!important;
 }
+
+
+/* ABAROX Photo Studio — compact editor, visible app dock, framed crop area */
+body:has(#upload.active) nav.tabs{
+  display:flex!important;
+  visibility:visible!important;
+  z-index:12000!important;
+}
+#upload.active{z-index:10000!important}
+#upload .photo-studio{
+  position:fixed!important;
+  inset:0 0 max(64px,calc(58px + env(safe-area-inset-bottom))) 0!important;
+  height:auto!important;
+  min-height:0!important;
+  z-index:10001!important;
+  overflow:hidden!important;
+  padding:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  background:var(--studio-bg,#101519)!important;
+}
+#upload .photo-studio-top{flex:0 0 46px!important;height:46px!important;min-height:46px!important}
+#upload #photoStage{
+  flex:0 1 auto!important;
+  width:min(94%,calc(48dvh * var(--ab-ratio,.75)))!important;
+  max-height:48dvh!important;
+  min-height:150px!important;
+  border:1px solid #aeb9c6!important;
+  border-radius:3px!important;
+  box-sizing:border-box!important;
+  box-shadow:0 0 0 1px #0003!important;
+  margin:auto 0!important;
+  overflow:hidden!important;
+}
+#upload #photoStage.has-selected-photo{outline:1px solid #ffffff55;outline-offset:1px}
+#upload .photo-studio-tools{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  max-height:22dvh!important;
+  padding:5px 8px 7px!important;
+  gap:5px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+#upload #abMainTools{gap:5px!important}
+#upload #abMainTools button{
+  min-height:48px!important;
+  padding:5px 2px!important;
+  font-size:18px!important;
+}
+#upload #abMainTools small{font-size:9px!important}
+#upload .photo-studio.ab-sheet-open #photoStage{
+  width:min(86%,calc(42dvh * var(--ab-ratio,.75)))!important;
+  max-height:42dvh!important;
+}
+#upload .photo-studio.ab-sheet-open #abEditSheet{height:31dvh!important;min-height:185px!important}
+#upload .photo-studio [hidden]{display:none!important}
+@media(max-height:700px){
+  #upload #photoStage{max-height:43dvh!important}
+  #upload .photo-studio-tools{max-height:20dvh!important}
+  #upload .photo-studio.ab-sheet-open #photoStage{max-height:37dvh!important}
+}
+
+
+/* Founder identity: restrained metallic gold and a subtly larger badge */
+.abarox-founder-name,#founderName.abarox-founder-name,#demoName.abarox-founder-name,
+.real-post-card .post-author-name.abarox-founder-name,
+.explore-result-item .abarox-founder-name,.profile-follow-copy .abarox-founder-name{
+  color:#d9ad4d!important;
+  background:linear-gradient(180deg,#fff0b0 0%,#e6bd60 30%,#a87522 63%,#f3d783 100%)!important;
+  background-clip:text!important;-webkit-background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  text-shadow:0 1px 0 #5a3b0b22!important;
+  font-weight:800!important;
+}
+body[data-theme="light"] .abarox-founder-name,body[data-theme="light"] #founderName.abarox-founder-name,
+body[data-theme="light"] #demoName.abarox-founder-name,
+body[data-theme="light"] .real-post-card .post-author-name.abarox-founder-name,
+body[data-theme="light"] .explore-result-item .abarox-founder-name,
+body[data-theme="light"] .profile-follow-copy .abarox-founder-name{
+  background-image:linear-gradient(180deg,#9b6b18 0%,#c28d2b 35%,#80520d 68%,#d8ad50 100%)!important;
+}
+#profile .founder-crown-badge,.demo-profile-identity .founder-crown-badge,
+.founder-identity .founder-badge{
+  padding:6px 9px!important;min-height:29px!important;gap:5px!important;
+}
+#profile .founder-badge-crown,.demo-profile-identity .founder-badge-crown,
+.founder-badge .founder-badge-crown{
+  width:20px!important;height:16px!important;flex-basis:20px!important;
+}
